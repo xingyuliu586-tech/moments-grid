@@ -1,7 +1,7 @@
 'use strict';
 const $=id=>document.getElementById(id),pad=n=>String(n).padStart(2,'0');
 const grid=$('grid'),editor=$('editor'),picker=$('picker'),catalog=$('catalog');
-const photos=[],samplePics=[],cards=new Map(),captions=new Map(),panels=[];
+const photos=[],samplePics=[],cards=new Map(),captions=new Map(),templateTexts=new Map(),panels=[];
 const templates=Layouts.list;
 const byId=id=>templates.find(t=>t.id===id)||templates[0];
 let theme=byId(location.hash.slice(1)),year='2026',layout,coast=null,hasSamples=false;
@@ -91,12 +91,22 @@ for(let i=0;i<9;i++){
   const panel=el('div','panel');panel.dataset.id=pad(i+1);
   const tile=canvas(480);panel.append(tile);grid.append(panel);panels.push(panel);
 }
+function getCustomTexts(id){return templateTexts.get(id)||{}}
 function setLayout(){
-  layout=Layouts.build(theme,year,$('title').value.trim());
+  layout=Layouts.build(theme,year,$('title').value.trim(),getCustomTexts(theme.id));
   $('name').textContent=theme.name;$('num').textContent=layout.count+' 张';
   $('yearField').hidden=['clean','split'].includes(theme.id);
   $('textField').hidden=!theme.caption;
-  $('fields').hidden=$('yearField').hidden&&$('textField').hidden;
+  $('fieldsRow').hidden=$('yearField').hidden&&$('textField').hidden;
+  const textCount=layout.texts.length;
+  $('editTexts').hidden=!textCount;
+  if(textCount){
+    const custom=templateTexts.get(theme.id);
+    const edited=custom?Object.keys(custom).length:0;
+    $('editTextsLabel').textContent='编辑模板全部文字（'+textCount+' 处'+(edited?' · 已改 '+edited:'')+'）';
+    $('editTexts').classList.toggle('modified',edited>0);
+  }
+  $('fields').hidden=$('fieldsRow').hidden&&$('editTexts').hidden;
 }
 function switchTheme(t,writeUrl=false){
   if(busy)return;
@@ -122,6 +132,54 @@ catalog.onclose=()=>{
 };
 window.addEventListener('hashchange',followLink);
 $('title').oninput=e=>{captions.set(theme.id,e.target.value);setLayout();paintGrid()};
+function renderTextList(){
+  const list=$('textList');list.replaceChildren();
+  const groups=new Map();
+  for(const item of layout.texts){
+    if(!groups.has(item.tile))groups.set(item.tile,[]);
+    groups.get(item.tile).push(item);
+  }
+  for(const [tile,items] of groups){
+    const section=el('div','text-group');
+    const head=el('div','text-group-head');
+    head.append(el('span','tile-badge','第 '+pad(tile+1)+' 格'));
+    section.append(head);
+    for(const item of items){
+      const row=el('label','text-item');
+      row.append(el('span','text-item-label',item.label));
+      const wrap=el('div','text-input-wrap');
+      const input=el('input');
+      input.type='text';input.maxLength=36;input.autocomplete='off';
+      input.value=item.value;input.placeholder='留空隐藏（默认：'+(item.fallback||'无')+'）';
+      const clearBtn=el('button','text-clear','×');
+      clearBtn.type='button';clearBtn.setAttribute('aria-label','清空'+item.label);
+      clearBtn.hidden=!input.value;
+      const applyValue=val=>{
+        clearBtn.hidden=!val;
+        if(item.isMain){
+          $('title').value=val;captions.set(theme.id,val);
+        }else{
+          let map=templateTexts.get(theme.id);
+          if(!map){map={};templateTexts.set(theme.id,map)}
+          if(val===item.fallback){delete map[item.id];if(!Object.keys(map).length)templateTexts.delete(theme.id)}
+          else map[item.id]=val;
+        }
+        setLayout();paintGrid();
+      };
+      input.oninput=e=>applyValue(e.target.value);
+      clearBtn.onclick=()=>{input.value='';applyValue('');input.focus()};
+      wrap.append(input,clearBtn);row.append(wrap);section.append(row);
+    }
+    list.append(section);
+  }
+}
+$('editTexts').onclick=()=>{if(busy||!layout.texts.length)return;renderTextList();$('textDialog').showModal();$('textDialog').scrollTop=0};
+$('resetTexts').onclick=()=>{
+  templateTexts.delete(theme.id);captions.delete(theme.id);
+  $('title').value=theme.caption;
+  setLayout();paintGrid();renderTextList();
+};
+$('textDialog').onclose=()=>$('textList').replaceChildren();
 $('year').oninput=e=>{
   const v=e.target.value.replace(/[^0-9]/g,'');e.target.value=v;
   if(/^[1-9][0-9]{3}$/.test(v)){year=v;setLayout();paintGrid()}
@@ -173,7 +231,7 @@ function refresh(){
   $('pick').classList.toggle('primary',!ready);
   $('fillLabel').hidden=!n||!rest;
   $('save').hidden=$('saveOptions').hidden=!ready;
-  for(const id of ['pick','fill','manage','save','preview','individual','title','year','more','enlarge'])$(id).disabled=busy;
+  for(const id of ['pick','fill','manage','save','preview','individual','title','year','editTexts','more','enlarge'])$(id).disabled=busy;
   for(const b of cards.values())b.disabled=busy;
   $('swapBar').hidden=switching<0;
   if(!busy){
