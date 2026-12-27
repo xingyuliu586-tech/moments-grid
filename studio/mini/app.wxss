@@ -1,0 +1,54 @@
+page{height:100%;background:#ffffff;color:#111213;font-size:28rpx;-webkit-font-smoothing:antialiased;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",Arial,sans-serif}
+view,button,input,scroll-view,text,image,canvas{box-sizing:border-box}
+button{display:flex;align-items:center;justify-content:center;margin:0;padding:0;width:auto;min-width:0;border:none;border-radius:0;line-height:1.3;font-size:inherit;font-weight:inherit;text-align:center;color:inherit;background:transparent;overflow:visible;white-space:nowrap;transition:opacity .18s,transform .18s ease,background-color .18s}
+button::after{border:none}
+button:active,.work-tap:active,.brand:active{opacity:.78;transform:scale(.975)}
+button[disabled]{opacity:.44;color:inherit}
+image,canvas{display:block;flex-shrink:0}
+input{font:inherit;color:inherit;min-width:0}
+.page{width:100%;min-height:100%}
+.appbar{display:flex;align-items:center;position:relative;width:100%;padding-left:24rpx;padding-right:22rpx;flex-shrink:0;z-index:4}
+.spacer{flex:1}
+.flat,.link{display:flex;font-size:26rpx;font-weight:500;min-height:64rpx}
+.link{color:#101112}
+.muted{color:#84858b}
+.fill{flex:1;min-width:0}
+.iconbtn{width:80rpx;height:80rpx;flex-shrink:0;position:relative;border-radius:50%}
+.iconbtn:active{background:rgba(40,38,32,.065)}
+.icon{width:43rpx;height:43rpx}
+.small-icon{width:36rpx;height:36rpx}
+.tiny-icon{width:29rpx;height:29rpx}
+.button-icon{width:39rpx;height:39rpx;margin-right:10rpx}
+.btn{font-size:29rpx;font-weight:600;min-height:88rpx;min-width:118rpx;padding:0 38rpx;border-radius:48rpx}
+.accent{background:#bdff35;color:#131313}
+.dark{background:#161619;color:#fff}
+.soft{background:#f3f4f5;color:#2b2b2e}
+.horizontal{width:100%;white-space:nowrap;min-width:0}
+::-webkit-scrollbar{display:none;width:0;height:0}
+.inline-row{display:inline-flex;align-items:center;white-space:nowrap}
+.large-title{font-size:38rpx;line-height:1.3;font-weight:700;letter-spacing:-.9rpx}
+.tip{font-size:25rpx;line-height:1.65;color:#73747a}
+.safe-bottom{padding-bottom:env(safe-area-inset-bottom)}
+.scrim,.busy{position:fixed;left:0;top:0;bottom:0;right:0;background:rgba(29,23,19,.36);z-index:50;animation:fade-in .18s ease both}
+.drawer{position:fixed;left:0;right:0;bottom:0;z-index:51;color:#161619;background:#ffffff;border-radius:44rpx 44rpx 0 0;padding:38rpx 38rpx calc(env(safe-area-inset-bottom) + 42rpx);max-height:90vh;overflow:auto;animation:drawer-in .32s cubic-bezier(.17,.84,.2,1) both}
+.drawer-head,.drawer-footer{display:flex;justify-content:space-between;align-items:center}
+.drawer-head{margin-bottom:14rpx}
+.drawer-head .iconbtn{margin-right:-18rpx}
+.drawer-footer{margin-top:34rpx}
+.drawer-footer .btn+.btn{margin-left:18rpx}
+.busy{display:flex;align-items:center;justify-content:center;background:rgba(32,30,26,.22);z-index:99}
+.busy-box{display:flex;flex-direction:column;align-items:center;min-width:240rpx;max-width:580rpx;background:rgba(30,28,25,.92);color:white;border-radius:30rpx;padding:38rpx 44rpx;font-size:27rpx}
+.spinner{width:48rpx;height:48rpx;border-radius:50%;border:5rpx solid rgba(255,255,255,.28);border-top-color:#fff;margin:0 auto 25rpx;animation:spin .74s linear infinite}
+.enter{animation:rise .32s cubic-bezier(.2,.8,.24,1) both}
+.bump{animation:pop .44s cubic-bezier(.26,.7,.31,1) both}
+.switch{position:relative;width:86rpx;height:51rpx;border-radius:40rpx;background:#d6d4cf;transition:background .24s}
+.handle{position:absolute;width:41rpx;height:41rpx;left:5rpx;top:5rpx;background:#fff;box-shadow:0 2rpx 6rpx #0002;border-radius:50%;transition:transform .24s}
+.is-on{background:#141414}
+.is-on .handle{transform:translateX(35rpx)}
+@keyframes enter-right{from{transform:translateX(30rpx);opacity:.1}to{transform:none;opacity:1}}
+@keyframes fade-in{from{opacity:0}to{opacity:1}}
+@keyframes rise{from{opacity:0;transform:translateY(16rpx)}to{opacity:1;transform:translateY(0)}}
+@keyframes drawer-in{from{transform:translateY(90%)}to{transform:translateY(0)}}
+@keyframes pop{0%{transform:scale(.72)}45%{transform:scale(1.26) rotate(-9deg)}72%{transform:scale(.95)}100%{transform:scale(1)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.reduced view,.reduced image,.reduced button,.reduced text,.reduced canvas{animation:none!important;transition:none!important}

@@ -1,0 +1,140 @@
+<view class="editor page {{reduced?'reduced':''}}">
+  <view class="appbar editbar" style="{{nav}}">
+    <button class="iconbtn" bindtap="back" aria-label="返回模板"><image class="icon" src="/art/icons/back.png" /></button>
+    <view class="bar-name">{{name}}</view>
+    <button wx:if="{{!auto}}" class="iconbtn" bindtap="favorite" aria-label="{{favorite?'取消收藏':'收藏此模板'}}"><image class="small-icon {{favorite?'bump':''}}" src="/art/icons/heart{{favorite?'-on':''}}.png" /></button>
+    <view class="spacer"></view>
+    <button class="flat bar-next" wx:if="{{ready}}" bindtap="next">导出 <image class="tiny-icon" src="/art/icons/arrow-on.png" /></button>
+  </view>
+  <view class="desk">
+    <view class="stage">
+      <view class="canvas-area">
+        <view class="display flip-{{flip}}" style="{{stage}}">
+          <canvas type="2d" class="picture-canvas" id="preview" bindtap="canvasTap" bindtouchstart="startDrag" catchtouchmove="moveDrag" bindtouchend="endDrag" aria-label="拼图预览" />
+          <view wx:if="{{drawing}}" class="stage-loading"><view class="spinner"></view></view>
+          <button wx:if="{{problem}}" class="stage-loading error" bindtap="retry">{{problem}} · 重试</button>
+        </view>
+      </view>
+      <view class="stage-caption">
+        <view class="stage-label"><text class="status-dot {{ready?'lit':''}}"></text>{{progress}}</view>
+        <text class="summary">用 {{count}} 张 · 出 {{out}} 张</text>
+        <button class="expand" bindtap="expand" aria-label="放大预览"><image class="small-icon" src="/art/icons/expand.png" /></button>
+      </view>
+    </view>
+    <view class="deck">
+      <view class="toolhead">
+        <button wx:for="{{tools}}" wx:key="id" data-tool="{{item.id}}" bindtap="changeTool" class="tool-tab {{item.id===tool?'active':''}}">
+          <image class="tool-icon" src="/art/icons/{{item.icon}}{{item.id===tool?'-on':''}}.png" />{{item.name}}
+        </button>
+      </view>
+      <scroll-view class="toolbody" scroll-y="{{true}}" enhanced="{{true}}" show-scrollbar="{{false}}">
+        <view class="inside enter" wx:if="{{tool==='photos'}}">
+          <view wx:if="{{!total}}" class="pick-first">
+            <button class="upload-panel" bindtap="pick">
+              <view class="plus-papers">
+                <view class="bottom-paper"></view>
+                <view class="front-paper"><image class="upload-icon" src="/art/icons/addphoto-on.png" /></view>
+              </view>
+              <view class="upload-title">选择 {{count}} 张照片</view>
+              <view class="tip">可分批添加，选好后可调整顺序</view>
+            </button>
+          </view>
+          <view wx:if="{{total}}">
+            <view class="tool-row">
+              <text class="tool-name">{{swapping?'点另一张交换位置':'已选 '+total+' 张'}}</text>
+              <view class="spacer"></view>
+              <button wx:if="{{lack}}" class="link repeat-link" bindtap="loop">{{repeat?'取消循环':'循环补齐'}}</button>
+              <button wx:if="{{total>1}}" class="flat shuffle" bindtap="shuffle"><image class="tiny-icon" src="/art/icons/shuffle.png" />打乱</button>
+            </view>
+            <scroll-view scroll-x="{{true}}" class="horizontal photos-scroll" enhanced="{{true}}" show-scrollbar="{{false}}" scroll-into-view="{{into}}">
+              <view class="inline-row photos-row">
+                <button class="photo-add" bindtap="pick" aria-label="继续选照片"><image class="icon" src="/art/icons/add.png" /></button>
+                <button wx:for="{{photos}}" wx:key="uid" id="pic-{{item.uid}}" class="photo-thumb {{selected===item.i?'chosen':''}} {{item.i>=count?'unused':''}}" data-index="{{item.i}}" bindtap="selectPic">
+                  <image src="{{item.src}}" class="photo-content" mode="aspectFill" lazy-load="{{true}}" />
+                  <text class="photo-index">{{item.num}}</text>
+                </button>
+              </view>
+            </scroll-view>
+            <view class="pic-hint">{{remaining?'当前模板使用前 '+count+' 张，其余照片仍保留。':'点选预览中的照片，再拖动调整位置。'}}</view>
+            <view class="photo-actions">
+              <button class="action" bindtap="swap"><image class="small-icon" src="/art/icons/replace.png" />{{swapping?'取消':'换位'}}</button>
+              <button class="action" data-replace="yes" bindtap="pick"><image class="small-icon" src="/art/icons/addphoto.png" />替换</button>
+              <button class="action" bindtap="rotate"><image class="small-icon" src="/art/icons/rotate.png" />旋转</button>
+              <button class="action" bindtap="remove"><image class="small-icon" src="/art/icons/trash.png" />移除</button>
+            </view>
+            <view class="tool-row">
+              <text class="tool-name">照片 {{selected+1}}</text><view class="spacer"></view>
+              <button class="flat reset" bindtap="centerPhoto">还原构图</button>
+            </view>
+            <view class="adjust"><text>缩放</text><slider class="range" min="100" max="400" value="{{zoom}}" data-key="zoom" bindchanging="crop" bindchange="crop" activeColor="#141414" backgroundColor="#ececf0" block-color="#141414" block-size="18" aria-label="缩放" /><text class="reading">{{zoom}}%</text></view>
+            <view class="adjust"><text>左右</text><slider class="range" min="0" max="100" value="{{x}}" data-key="x" bindchanging="crop" bindchange="crop" activeColor="#141414" backgroundColor="#ececf0" block-color="#141414" block-size="18" aria-label="左右位置" /><text class="reading">{{x}}</text></view>
+            <view class="adjust"><text>上下</text><slider class="range" min="0" max="100" value="{{y}}" data-key="y" bindchanging="crop" bindchange="crop" activeColor="#141414" backgroundColor="#ececf0" block-color="#141414" block-size="18" aria-label="上下位置" /><text class="reading">{{y}}</text></view>
+          </view>
+        </view>
+        <view class="inside type-panel enter" wx:if="{{tool==='type'}}">
+          <view class="tool-row" wx:if="{{hasYear || hasText}}">
+            <text class="tool-name">编辑文字</text><view class="spacer"></view><button class="flat reset" bindtap="resetText">恢复默认</button>
+          </view>
+          <view wx:if="{{hasYear}}" class="field-row">
+            <text class="field-label">年份</text><input class="edit-input" type="number" value="{{yearDraft}}" bindinput="editYear" bindblur="finishYear" maxlength="4" placeholder="4 位年份" aria-label="年份" />
+          </view>
+          <scroll-view wx:if="{{labels.length}}" scroll-x="{{true}}" enhanced="{{true}}" show-scrollbar="{{false}}" class="horizontal">
+            <view class="inline-row page-chips">
+              <button wx:for="{{labels}}" wx:key="i" data-tile="{{item.i}}" bindtap="selectText" class="sub-tab {{item.on?'active':''}}">{{item.label}}</button>
+            </view>
+          </scroll-view>
+          <view wx:for="{{items}}" wx:key="id" class="field-row">
+            <text class="field-label">{{item.label}}</text>
+            <input class="edit-input" data-id="{{item.id}}" bindinput="editText" value="{{item.value}}" maxlength="48" placeholder="{{item.fallback}}" aria-label="{{item.label}}" />
+          </view>
+          <view class="hint-empty" wx:if="{{!hasYear && !hasText}}">这款是纯照片排版。<button class="link" data-tool="layout" bindtap="changeTool">换个有字的模板</button></view>
+          <view class="pic-hint" wx:if="{{labels.length}}">点预览中的某一张，就能编辑它的文字。</view>
+        </view>
+        <view class="inside enter" wx:if="{{tool==='colors'}}">
+          <view class="tool-row"><text class="tool-name">照片色调</text></view>
+          <view class="tone-row">
+            <button wx:for="{{tones}}" wx:key="id" class="tone-item {{tone===item.id?'active':''}}" data-id="{{item.id}}" bindtap="setTone">
+              <view class="swatch" style="background-color:{{item.color}}"><image class="small-icon" wx:if="{{tone===item.id}}" src="/art/icons/check.png" /></view>{{item.label}}
+            </button>
+          </view>
+          <view class="tool-row"><text class="tool-name">整图边框</text></view>
+          <view class="pic-hint">只在保存整图时显示外框和格间距。</view>
+          <view class="paper-row">
+            <button wx:for="{{papers}}" wx:key="*this" data-col="{{item}}" class="paper {{paper===item?'chosen':''}}" style="background-color:{{item}}" bindtap="setPaper" aria-label="底色 {{index+1}}">
+              <image wx:if="{{paper===item}}" class="tiny-icon" src="/art/icons/check{{index>4?'-light':''}}.png" />
+            </button>
+          </view>
+          <view wx:if="{{out>1}}" class="adjust"><text>格距</text><slider class="range" min="0" max="64" value="{{gap}}" data-key="gap" bindchange="spacing" activeColor="#141414" block-color="#141414" block-size="18" aria-label="格距" /><text class="reading">{{gap}}</text></view>
+          <view class="adjust"><text>外框</text><slider class="range" min="0" max="128" value="{{edge}}" data-key="edge" bindchange="spacing" activeColor="#141414" block-color="#141414" block-size="18" aria-label="外框" /><text class="reading">{{edge}}</text></view>
+          <button class="tool-row center-last" wx:if="{{partial}}" bindtap="centerLast">末行居中<view class="switch {{center?'is-on':''}}"><view class="handle"></view></view></button>
+        </view>
+        <view class="inside enter" wx:if="{{tool==='layout'}}">
+          <view wx:if="{{variants.length>1}}" class="tool-row"><text class="tool-name">想发几张？</text></view>
+          <view wx:if="{{variants.length>1}}" class="versions">
+            <button wx:for="{{variants}}" wx:key="id" data-id="{{item.id}}" data-n="{{item.num}}" class="version {{item.on?'active':''}}" bindtap="changeTemplate">
+              <text>{{item.label}}</text><text class="fine">用 {{item.count}} 张</text>
+            </button>
+          </view>
+          <view class="tool-row"><text class="tool-name">同样出 {{out}} 张</text><view class="spacer"></view><text class="pic-hint">切换保留照片</text></view>
+          <scroll-view scroll-x="{{true}}" enhanced="{{true}}" show-scrollbar="{{false}}" class="horizontal">
+            <view class="inline-row suggestions">
+              <button wx:for="{{others}}" wx:key="id" data-id="{{item.id}}" class="suggest" bindtap="changeTemplate">
+                <view class="suggest-pic" style="{{item.box}}">
+                  <image class="suggest-img" src="{{item.thumb}}" mode="scaleToFill" style="height:{{item.expand}}" lazy-load="{{true}}" />
+                  <view wx:if="{{item.mask}}" class="crop-tail" style="{{item.mask}}"></view>
+                </view>
+                <text>{{item.name}}</text><text class="fine">用 {{item.count}} 张</text>
+              </button>
+            </view>
+          </scroll-view>
+        </view>
+      </scroll-view>
+      <view class="edit-footer safe-bottom">
+        <button wx:if="{{!ready}}" class="btn accent fill" bindtap="next"><image class="button-icon" src="/art/icons/addphoto.png" />{{total?'继续添加照片':'从相册选择'}}</button>
+        <button wx:if="{{ready}}" class="btn accent fill" bindtap="next">生成作品 <image class="next-arrow" src="/art/icons/arrow.png" /></button>
+        <view class="privacy"><image class="tiny-icon" src="/art/icons/lock.png" />照片仅在本机处理</view>
+      </view>
+    </view>
+  </view>
+  <view class="busy" wx:if="{{busy}}"><view class="busy-box"><view class="spinner"></view><text>{{busy}}</text></view></view>
+</view>

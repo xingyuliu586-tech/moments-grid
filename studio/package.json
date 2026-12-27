@@ -1,0 +1,23 @@
+{
+  "name": "moments-studio",
+  "version": "1.0.0",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "art": "node tools/art.js",
+    "build": "node tools/build.js",
+    "test": "node tools/check.js",
+    "test:browser": "node tools/browser-test.js",
+    "package": "node tools/package.js"
+  },
+  "devDependencies": {
+    "@napi-rs/canvas": "1.0.1",
+    "@playwright/test": "1.58.2",
+    "esbuild": "0.25.12",
+    "htmlparser2": "9.1.0",
+    "miniprogram-compiler": "0.2.3",
+    "fflate": "0.8.2",
+    "qrcode": "1.5.4",
+    "sharp": "0.34.5"
+  }
+}

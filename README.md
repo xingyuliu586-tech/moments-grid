@@ -1,5 +1,9 @@
 # 九格相册
 
+**新版 [片刻拼图](https://xingyuliu586-tech.github.io/moments-grid/studio/)** 支持单图、四宫格、九宫格等 1 至 9 张输出，包含韩系随拍、日系清透和银黑 Y2K 系列。可直接使用网页版，或下载 [微信小程序源码](https://xingyuliu586-tech.github.io/moments-grid/studio/download/mini-program.zip)。[查看项目说明](./studio/README.md) · [微信导入步骤](./studio/IMPORT.md)
+
+## 经典九宫格
+
 [打开在线拼图](https://xingyuliu586-tech.github.io/moments-grid/) · [浏览全部 52 款模板](https://xingyuliu586-tech.github.io/moments-grid/#templates)
 
 把 1 到 81 张照片排成一组适合发朋友圈的九宫格。每次导出 9 张 **2160 × 2160 像素**的 JPG，可在手机上逐张保存，也可以整包下载。无需登录。

@@ -1,0 +1,15 @@
+{
+  "pages": ["pages/home/home"],
+  "subpackages": [{"root":"create","name":"creator","pages":["editor/editor","output/output"]}],
+  "window": {
+    "navigationStyle": "custom",
+    "navigationBarTextStyle": "black",
+    "navigationBarTitleText": "片刻拼图",
+    "backgroundColor": "#ffffff",
+    "backgroundTextStyle": "dark"
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json",
+  "lazyCodeLoading": "requiredComponents",
+  "__usePrivacyCheck__": true
+}

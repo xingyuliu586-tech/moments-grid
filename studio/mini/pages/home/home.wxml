@@ -1,0 +1,121 @@
+<view class="home page {{reduced?'reduced':''}}">
+  <view class="appbar homebar" style="{{nav}}">
+    <view class="brand" data-mode="all" bindtap="changeMode" aria-label="返回全部模板">
+      <image class="brand-mark" src="/art/icons/logo.png" />
+      <text class="wordmark">片刻拼图</text>
+    </view>
+    <view class="spacer"></view>
+    <button class="iconbtn" bindtap="toggleSearch" aria-label="搜索模板"><image class="icon" src="/art/icons/search.png" /></button>
+    <button class="iconbtn" data-mode="recent" bindtap="changeMode" aria-label="最近使用"><image class="icon" src="/art/icons/clock.png" /></button>
+    <button class="iconbtn webhelp" bindtap="showHelp" aria-label="使用说明"><image class="icon" src="/art/icons/help.png" /></button>
+  </view>
+  <view class="searchbar enter" wx:if="{{search}}">
+    <view class="searchbox">
+      <image class="small-icon" src="/art/icons/search.png" />
+      <input class="search-input" value="{{q}}" focus="{{search}}" bindinput="typeQuery" maxlength="32" confirm-type="search" placeholder="搜模板、风格或照片张数" />
+      <button class="iconbtn" wx:if="{{q}}" bindtap="clearQuery" aria-label="清除搜索"><image class="small-icon" src="/art/icons/close.png" /></button>
+    </view>
+    <button class="flat cancel" bindtap="toggleSearch">取消</button>
+  </view>
+  <view wx:if="{{mode!=='all'}}" class="subheading">
+    <text class="large-title">{{heading}}</text>
+    <button wx:if="{{mode==='recent' && count}}" class="flat muted" bindtap="clearRecent">清除记录</button>
+    <button wx:if="{{mode==='fav'}}" class="flat muted" bindtap="showHelp">使用说明</button>
+  </view>
+  <view class="album-bar" wx:if="{{selected}}">
+    <view class="stack">
+      <image wx:for="{{albums}}" wx:key="uid" class="stack-item stack-{{index}}" mode="aspectFill" src="{{item.src}}" />
+    </view>
+    <view class="album-lines">
+      <view class="album-title">已选 {{selected}} 张照片</view>
+      <button class="link" bindtap="toggleMatch">{{match?'查看全部模板':'匹配照片张数'}}</button>
+    </view>
+    <button class="btn dark auto" bindtap="useAuto">自动拼图</button>
+    <button class="iconbtn" bindtap="clearPhotos" aria-label="清空照片"><image class="small-icon" src="/art/icons/close.png" /></button>
+  </view>
+  <view class="library">
+    <view class="style-wrap">
+      <scroll-view class="horizontal style-scroll" scroll-x="{{true}}" enhanced="{{true}}" show-scrollbar="{{false}}">
+        <view class="inline-row style-row">
+          <button wx:for="{{styles}}" wx:key="label" class="style-tab {{item.on?'on':''}} {{item.extra && !item.on?'extra':''}}" data-style="{{item.val}}" bindtap="switchStyle"><text>{{item.label}}</text></button>
+        </view>
+      </scroll-view>
+      <button class="iconbtn filter-button" bindtap="showFilter" aria-label="按用图数筛选"><image class="icon" src="/art/icons/sliders.png" /><view class="notice" wx:if="{{match}}"></view></button>
+    </view>
+    <scroll-view class="horizontal size-scroll" scroll-x="{{true}}" enhanced="{{true}}" show-scrollbar="{{false}}">
+      <view class="inline-row size-row">
+        <button wx:for="{{formats}}" wx:key="id" class="size-tab {{item.on?'on':''}} {{item.extra?'extra':''}}" data-size="{{item.id}}" bindtap="switchSize">{{item.label}}</button>
+        <button class="size-tab more-tab {{extraSize?'on':''}}" bindtap="showFilter">{{extraSize||'更多'}}<image class="tiny-icon" src="/art/icons/down.png" /></button>
+      </view>
+    </scroll-view>
+    <view class="match-note" wx:if="{{hasFilters && count}}">
+      <text>{{match?'用 '+match+' 张照片  ·  ':''}}{{count}} 个版式</text>
+      <button class="link" bindtap="clearFilter">重置筛选</button>
+    </view>
+    <view class="gallery-row {{slide}}" wx:if="{{count}}" bindtouchstart="touchStart" bindtouchend="touchEnd">
+      <view wx:for="{{columns}}" wx:for-item="col" wx:key="i" class="column">
+        <view class="work-card" wx:for="{{col.cards}}" wx:key="id" style="animation-delay:{{item.delay}}">
+          <view class="work-tap" bindtap="open" data-id="{{item.id}}" aria-role="button" aria-label="{{item.name}}，用{{item.count}}张，出{{item.out}}张">
+            <view class="work-preview" style="{{item.box}}">
+              <view class="work-art"><image class="work-img" mode="scaleToFill" lazy-load="{{true}}" src="{{item.thumb}}" style="height:{{item.expand}}" />
+                <view wx:if="{{item.mask}}" class="crop-tail" style="{{item.mask}}"></view>
+              </view>
+            </view>
+            <view class="work-title">{{item.name}}</view>
+            <view class="work-meta">用 {{item.count}} 张 <text class="middot">·</text> 出 {{item.out}} 张</view>
+          </view>
+          <button class="iconbtn favorite" catchtap="favorite" data-id="{{item.id}}" aria-label="{{item.star?'取消收藏':'收藏'}}{{item.name}}">
+            <image class="heart-icon {{item.star?'bump':''}}" src="/art/icons/heart{{item.star?'-on':''}}.png" />
+          </button>
+        </view>
+      </view>
+    </view>
+    <view class="empty" wx:if="{{!count}}">
+      <image class="empty-symbol" src="/art/icons/{{mode==='fav'?'heart':'gallery'}}.png" />
+      <view class="empty-title">{{empty}}</view>
+      <view class="tip" wx:if="{{!hasFilters}}">喜欢的模板，可以点爱心留到下次用。</view>
+      <button wx:if="{{hasFilters}}" class="btn dark" bindtap="clearFilter">清除筛选</button>
+      <button wx:if="{{!hasFilters}}" class="btn dark" data-mode="all" bindtap="changeMode">去逛模板</button>
+    </view>
+    <button wx:if="{{more}}" class="loadmore flat" bindtap="moreCards">查看更多 <image src="/art/icons/down.png" class="tiny-icon" /></button>
+    <button wx:if="{{!more && count}}" class="loadmore flat muted" bindtap="showHelp">已经到底啦 · 使用说明</button>
+  </view>
+  <view class="dock safe-bottom">
+    <button class="nav-item {{mode==='all'?'selected':''}}" data-mode="all" bindtap="changeMode"><image class="icon" src="/art/icons/gallery{{mode==='all'?'-on':''}}.png" /><text>模板</text></button>
+    <button class="btn accent pick-main" bindtap="choose"><image class="button-icon" src="/art/icons/add.png" />{{selected?'继续选图':'选照片'}}</button>
+    <button class="nav-item {{mode==='fav'?'selected':''}}" data-mode="fav" bindtap="changeMode"><image class="icon" src="/art/icons/heart{{mode==='fav'?'-on':''}}.png" /><text>收藏</text></button>
+  </view>
+  <view class="scrim" wx:if="{{sheet}}" bindtap="closeSheet" catchtouchmove="noop"></view>
+  <view class="drawer safe-bottom" wx:if="{{sheet}}">
+    <view class="drawer-head"><text class="large-title">{{sheet==='filter'?'筛选模板':'片刻拼图'}}</text>
+      <button class="iconbtn" bindtap="closeSheet" aria-label="关闭"><image class="icon" src="/art/icons/close.png" /></button>
+    </view>
+    <view wx:if="{{sheet==='filter'}}">
+      <view class="filter-label">想要的风格</view>
+      <view class="input-chips">
+        <button wx:for="{{styles}}" wx:key="label" class="num-chip style-chip {{sStyle===item.val?'active':''}}" data-field="sStyle" data-val="{{item.val}}" bindtap="draftItem">{{item.val || '不限'}}</button>
+      </view>
+      <view class="filter-label">最终发几张</view>
+      <view class="input-chips">
+        <button wx:for="{{formats}}" wx:key="id" class="num-chip {{sSize===item.id?'active':''}}" data-field="sSize" data-val="{{item.id}}" bindtap="draftItem">{{item.label}}</button>
+      </view>
+      <view class="filter-label">准备用几张照片</view>
+      <view class="input-chips">
+        <button class="num-chip {{!sMatch?'active':''}}" data-n="0" bindtap="selectInput">不限</button>
+        <button wx:for="{{inputs}}" wx:key="n" class="num-chip {{sMatch===item.n?'active':''}}" data-n="{{item.n}}" bindtap="selectInput">{{item.n}}</button>
+      </view>
+      <view class="custom-row"><text>指定张数</text><input class="count-input" value="{{custom}}" type="number" maxlength="2" placeholder="1 – 81" bindinput="typeCount" confirm-type="done" bindconfirm="applyFilter" /></view>
+      <view class="drawer-footer"><button class="btn soft" bindtap="resetDraft">重置</button><button class="btn accent fill" bindtap="applyFilter">{{results?'查看 '+results+' 个版式':'暂无匹配版式'}}</button></view>
+    </view>
+    <view wx:if="{{sheet==='help'}}" class="guide">
+      <view class="guide-title">照片，只留在你手里</view>
+      <view class="tip">选图、裁剪和出图均在本机完成。只记住收藏和最近使用的模板，退出前请保存作品。</view>
+      <view class="guide-title">怎么发朋友圈</view>
+      <view class="tip">先选模板或照片，在预览里点照片调整构图。想分张发就选「分张保存」，在朋友圈按 01 到最后一张的顺序勾选。</view>
+      <view class="guide-title">关于 {{total}} 个版式</view>
+      <view class="tip">同一系列的不同出图数已合并展示。在分类或编辑器里可以逐款选择。</view>
+      <button class="motion-switch" bindtap="reduceMotion"><text>减少动效</text><view class="switch {{reduced?'is-on':''}}"><view class="handle"></view></view></button>
+    </view>
+  </view>
+  <view class="busy" wx:if="{{busy}}"><view class="busy-box"><view class="spinner"></view><text>{{busy}}</text></view></view>
+</view>

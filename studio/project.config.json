@@ -1,0 +1,18 @@
+{
+  "description": "片刻拼图 · 本地朋友圈模板编辑器",
+  "projectname": "moments-studio",
+  "appid": "touristappid",
+  "miniprogramRoot": "mini/",
+  "compileType": "miniprogram",
+  "libVersion": "3.7.1",
+  "setting": {
+    "es6": true,
+    "enhance": true,
+    "postcss": true,
+    "minified": true,
+    "minifyWXSS": true,
+    "minifyWXML": true,
+    "uploadWithSourceMap": false
+  },
+  "condition": {}
+}

@@ -1,0 +1,10 @@
+node_modules/
+project.private.config.json
+mini/miniprogram_npm/
+mini/project.private.config.json
+.checks/
+proof/
+*.key
+*.pem
+.DS_Store
+Thumbs.db
