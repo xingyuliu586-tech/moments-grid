@@ -61,13 +61,14 @@ function draw(t,width,atlases){
   return c
 }
 async function main(){
-  const src=['../samples.webp','tools/city.webp','../coast.webp','tools/seoul.webp','tools/tokyo.webp','tools/chrome.webp']
+  const src=require('../mini/lib/album').sources
+  require('./classic-samples')()
   const atlases=await Promise.all(src.map(p=>loadImage(p)))
   for(const root of [mini,web])fs.mkdirSync(root+'/previews',{recursive:true})
   await makeIcons()
   fs.mkdirSync('mini/create/demo',{recursive:true})
   for(let i=0;i<src.length;i++){
-    await save(sharp(src[i]).resize([1056,925,856,1056,1056,1056][i]),'mini/create/demo/sheet'+i+'.jpg',75)
+    await save(sharp(src[i]).resize(i===2?1100:1056),'mini/create/demo/sheet'+i+'.jpg',75)
   }
   if(process.env.ICONS_ONLY)return
   const covers=new Set(B.list.map(C.cover))

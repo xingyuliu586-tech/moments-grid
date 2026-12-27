@@ -9,8 +9,11 @@ function h(tag,key,attrs,children){
   const content=flat.map((c,i)=>typeof c==='object'?c:{tag:'#text',key:'t'+i,text:String(c)})
   return {tag,key,attrs,children:content}
 }
-const events={tap:'click',input:'input',change:'change',changing:'input',confirm:'keydown',touchstart:'touchstart',touchend:'touchend',touchmove:'touchmove',focus:'focus',blur:'blur',error:'error',load:'load'}
+const events={tap:'click',input:'input',change:'change',changing:'input',confirm:'keydown',touchstart:'touchstart',touchend:'touchend',touchmove:'touchmove',touchcancel:'touchcancel',focus:'focus',blur:'blur',error:'error',load:'load'}
 function listen(el,a,page){
+  // Only capture a drag on the actual drag handle. The home feed listens to
+  // swipe starts on a parent, so its child links must still receive clicks.
+  const draggable=!!(a.bindtouchmove||a.catchtouchmove)
   for(const key of Object.keys(a)){
     const match=key.match(/^(bind|catch):?(.+)$/)
     if(!match)continue
@@ -23,16 +26,17 @@ function listen(el,a,page){
       const point=t=>({clientX:t.clientX,clientY:t.clientY,x:t.clientX-rect.left,y:t.clientY-rect.top})
       const event={type,detail:{value:el.value,x:e.clientX-rect.left,y:e.clientY-rect.top},
         target:e.target,currentTarget:el,touches:e.touches?Array.from(e.touches,point):[point(e)],changedTouches:e.changedTouches?Array.from(e.changedTouches,point):[point(e)]}
-      page[a[key]](event)
+      if(page[a[key]](event)===true&&e.cancelable)e.preventDefault()
     }
-    el.addEventListener(native,handler,native.startsWith('touch')?{passive:true}:false)
+    el.addEventListener(native,handler,native.startsWith('touch')?{passive:native!=='touchmove'}:false)
     if(native.startsWith('touch')){
-      const pointer=({touchstart:'pointerdown',touchmove:'pointermove',touchend:'pointerup'})[native]
+      const pointer=({touchstart:'pointerdown',touchmove:'pointermove',touchend:'pointerup',touchcancel:'pointercancel'})[native]
       el.addEventListener(pointer,e=>{
-        if(e.pointerType==='touch'||(pointer==='pointermove'&&!e.buttons))return
-        if(pointer==='pointerdown'&&el.tagName==='CANVAS')el.setPointerCapture(e.pointerId)
+        if(e.pointerType==='touch'||(pointer==='pointermove'&&!e.buttons)||pointer==='pointerdown'&&e.button!==0)return
+        if(pointer==='pointerdown'&&draggable)el.setPointerCapture(e.pointerId)
         handler(e)
       })
+      if(native==='touchstart'&&draggable)el.addEventListener('contextmenu',e=>e.preventDefault())
     }
   }
   if(a['aria-role']==='button'&&el.tagName!=='BUTTON'){

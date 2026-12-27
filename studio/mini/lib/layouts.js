@@ -1689,15 +1689,14 @@ for(const item of list){
   item.count=build(item).count;
   if(item.id==='split'){item.theme=[61];item.group='切图';item.family='cut';item.keywords='全景 一张照片 连屏 切割'}
   if(item.id==='clean')item.family='rim';
-  if(item.id==='classic'||item.id==='book')item.theme=themes.k.concat(themes.j,themes.y,themes.city,themes.life);
   const palette={diary:'bits',blue:'j',colorwalk:'summer',infp:'water',capsule:'trip',zine:'livehouse',drink:'night',
     beam:'y',hkzine:'disc',motion:'pc',redbar:'soda',island:'summer',rainbow:'bits',grain:'shoot',pantone:'light',
     chess:'y',contact:'shoot',collage:'pink',flower:'bits',coffee:'bits',receipt:'pink',instant:'bff',vinyl:'disc',
     grid4:'y',ccd:'k',polaroid2:'shoot',birthday:'party',ticket:'trip',neon:'y',magazine:'fits',museum:'light',
     newspaper:'shoot',player:'pink',blank:'fits',film:'trip',post:'summer',heart:'bff',day:'bits',clean:'light'};
   if(palette[item.id])item.theme=themes[palette[item.id]];
-  if(item.group==='拼图'&&item.out===1)item.theme=themes.bits.concat(themes.summer,themes.disc,themes.city,themes.life);
 }
+require('./demos')(list);
 function crop(pic,w,h){
   const W=pic.w,H=pic.h,ratio=w/h;
   const sw=Math.min(W,H*ratio)/pic.zoom,sh=sw/ratio;

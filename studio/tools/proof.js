@@ -6,7 +6,7 @@ const fs=require('node:fs')
 ;(async()=>{
   const target=process.argv[2]||'proof'
   fs.mkdirSync(target,{recursive:true})
-  const at=await Promise.all(['../samples.webp','tools/city.webp','../coast.webp','tools/seoul.webp','tools/tokyo.webp','tools/chrome.webp'].map(f=>loadImage(f)))
+  const at=await Promise.all(require('../mini/lib/album').sources.map(f=>loadImage(f)))
   const rows=C.visible({}).rows
   const width=226,height=251,count=25
   for(let page=0;page<Math.ceil(rows.length/count);page++){

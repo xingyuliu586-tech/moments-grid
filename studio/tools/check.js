@@ -38,7 +38,20 @@ function compilation(){
   return gwx
 }
 async function catalog(){
-  const at=await Promise.all([0,1,2,3,4,5].map(n=>loadImage(path.join(root,'create/demo/sheet'+n+'.jpg'))))
+  const album=require('../mini/lib/album')
+  const at=await Promise.all(album.sources.map((file,n)=>{
+    assert(fs.existsSync(file),file)
+    return loadImage(path.join(root,'create/demo/sheet'+n+'.jpg'))
+  }))
+  const seenFrames=new Set()
+  for(let i=0;i<album.count;i++){
+    const {n,sheet,j}=album.position(i)
+    assert(j>=0&&j<n*n&&at[sheet]&&sheet===B.sheet(i))
+    seenFrames.add(sheet+'/'+j)
+  }
+  assert.equal(seenFrames.size,album.count)
+  assert.equal(new Set(B.list.flatMap(t=>t.theme.slice(0,t.count))).size,album.count)
+  assert.equal(new Set(B.byId.classic.theme.slice(0,81)).size,81)
   const ids=new Set(), counts={},exact=new Map()
   let total=0
   for(const t of B.list){
@@ -56,6 +69,7 @@ async function catalog(){
     const seen=new Set()
     const sample=B.samplePics(t,at)
     assert.equal(sample.length,count)
+    assert.equal(new Set(t.theme.slice(0,count)).size,count,t.id+' repeated sample')
     for(const [i,tile] of tiles.entries()){
       assert.ok(tile.ops.length>0,'Empty panel '+t.id+' '+i)
       total++

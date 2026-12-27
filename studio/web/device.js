@@ -1,12 +1,14 @@
 'use strict'
 
 const web=true
+const album=require('../mini/lib/album')
+const revision='?v=3'
 const asset=path=>{
   if(typeof path!=='string')return path
   if(window.__PIANKE_FILES__&&Object.prototype.hasOwnProperty.call(window.__PIANKE_FILES__,path))return window.__PIANKE_FILES__[path]
-  if(path.startsWith('/create/demo/sheet'))return ['../samples.webp','./tools/city.webp','../coast.webp','./tools/seoul.webp','./tools/tokyo.webp','./tools/chrome.webp'][Number(path.match(/\d/)[0])]
+  if(path.startsWith('/create/demo/sheet'))return album.sources[Number(path.match(/\d+/)[0])]+revision
   if(!path.startsWith('/art/'))return path
-  return (path.startsWith('/art/icons/')?'./mini':'./web')+path
+  return (path.startsWith('/art/icons/')?'./mini':'./web')+path+revision
 }
 function system(){
   const w=window.innerWidth
@@ -113,6 +115,14 @@ function release(p){
   if(p.small&&p.small!==path)URL.revokeObjectURL(p.small)
 }
 function getCanvas(page,id){return Promise.resolve(page.root.querySelector('#'+id))}
+async function thumbBounds(page){
+  return {
+    strip:page.root.querySelector('.photos-scroll').getBoundingClientRect(),
+    thumbs:Array.from(page.root.querySelectorAll('.photo-thumb'),el=>el.getBoundingClientRect()),
+    stage:page.root.querySelector('.picture-canvas').getBoundingClientRect()
+  }
+}
+function buzz(){/* Use the lifted photo as feedback in browsers. */}
 function preview(paths,index){
   const dialog=document.createElement('dialog')
   dialog.className='lightbox'
@@ -166,4 +176,4 @@ async function zip(files,name){
   await save(url,name);setTimeout(()=>URL.revokeObjectURL(url),60000)
   return true
 }
-module.exports={web,asset,system,nav,back,home,get,set,scrollTop,toast,alert,confirm,pick,prepare,release,getCanvas,image,snapshot,preview,save,zip}
+module.exports={web,asset,system,nav,back,home,get,set,scrollTop,toast,alert,confirm,pick,prepare,release,getCanvas,image,snapshot,preview,save,zip,thumbBounds,buzz}

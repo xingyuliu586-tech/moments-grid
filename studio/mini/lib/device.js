@@ -55,6 +55,18 @@ async function prepare(path,size){
   return {path,small,w:info.width,h:info.height}
 }
 function release(){/* WeChat manages the lifetime of temporary file paths. */}
+function thumbBounds(page){
+  return new Promise(resolve=>{
+    const q=wx.createSelectorQuery().in(page)
+    q.select('.photos-scroll').boundingClientRect()
+    q.selectAll('.photo-thumb').boundingClientRect()
+    q.select('.picture-canvas').boundingClientRect()
+    q.exec(([strip,thumbs,stage])=>resolve({strip,thumbs,stage}))
+  })
+}
+function buzz(){
+  if(wx.vibrateShort)wx.vibrateShort({type:'light',fail(){}})
+}
 function getCanvas(page,id){
   return new Promise((resolve,reject)=>{
     wx.createSelectorQuery().in(page).select('#'+id).fields({node:true,size:true}).exec(results=>{
@@ -102,4 +114,4 @@ async function save(path){
     throw new Error('没有保存成功，可以点开大图后长按保存')
   }
 }
-module.exports={web,system,nav,back,home,get,set,scrollTop,toast,alert,confirm,pick,prepare,release,getCanvas,image,snapshot,preview,save}
+module.exports={web,system,nav,back,home,get,set,scrollTop,toast,alert,confirm,pick,prepare,release,getCanvas,image,snapshot,preview,save,thumbBounds,buzz}

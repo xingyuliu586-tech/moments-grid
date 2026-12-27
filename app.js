@@ -4,7 +4,7 @@ const grid=$('grid'),editor=$('editor'),picker=$('picker'),catalog=$('catalog');
 const photos=[],samplePics=[],cards=new Map(),captions=new Map(),templateTexts=new Map(),panels=[];
 const templates=Layouts.list;
 const byId=id=>templates.find(t=>t.id===id)||templates[0];
-let theme=byId(location.hash.slice(1)),year='2026',layout,coast=null,hasSamples=false;
+let theme=byId(location.hash.slice(1)),year='2026',layout,hasSamples=false;
 let busy=false,switching=-1,editing=-1,source=null,drag=null,draft=null,slot=null,libraryPick=-1;
 const clamp=v=>Math.max(0,Math.min(1,v));
 function el(tag,cls,text){
@@ -17,23 +17,26 @@ function canvas(side){
 }
 const profile=(thumb,file)=>({file,thumb,w:thumb.width,h:thumb.height,x:.5,y:.5,zoom:1});
 function sampleSelection(t){
-  if(t.id==='split'&&coast)return [coast];
-  return Array.from({length:t.count},(_,i)=>samplePics[t.theme[i%t.theme.length]]);
+  const theme=SampleAlbum.themes[t.id]||t.theme;
+  return Array.from({length:t.count},(_,i)=>samplePics[theme[i%theme.length]]);
 }
 async function samples(){
-  const contact=new Image(),sea=new Image();contact.src='samples.webp';sea.src='coast.webp';
-  try{
-    await contact.decode();
-    const stepX=contact.naturalWidth/6,stepY=contact.naturalHeight/6;
-    for(let i=0;i<36;i++){
-      const c=canvas(202);
-      c.getContext('2d').drawImage(contact,i%6*stepX+5,Math.floor(i/6)*stepY+5,stepX-10,stepY-10,0,0,202,202);
-      samplePics.push(profile(c));
-    }
-    hasSamples=true;
-  }catch{$('notice').textContent='示例图未加载，可直接选择自己的照片。'}
+  const loads=SampleAlbum.files.map(async file=>{
+    const image=new Image();
+    try{image.src=file+'?v=3';await image.decode();return image}catch{return null}
+  });
+  const sheets=await Promise.all(loads);
+  for(const {sheet,n,j} of SampleAlbum.frames){
+    const img=sheets[sheet];
+    if(!img){samplePics.push(null);continue}
+    if(n===1){samplePics.push(profile(img));continue}
+    const c=canvas(242),w=img.naturalWidth/n,h=img.naturalHeight/n,pad=Math.max(2,w*.017);
+    c.getContext('2d').drawImage(img,j%n*w+pad,Math.floor(j/n)*h+pad,w-pad*2,h-pad*2,0,0,c.width,c.height);
+    samplePics.push(profile(c));
+  }
+  hasSamples=samplePics.some(Boolean);
+  if(sheets.some(image=>!image))$('notice').textContent='部分示例图未加载，可直接选择自己的照片。';
   renderCards();paintGrid();
-  try{await sea.decode();coast=profile(sea);drawCard(byId('split'));if(theme.id==='split'&&!photos.length)paintGrid()}catch{}
 }
 function drawCard(t){
   const thumb=cards.get(t.id).firstChild;
@@ -212,12 +215,13 @@ function paintGrid(){
       b.setAttribute('aria-label',used?'调整照片 '+(i+1):'选择照片');
       Object.assign(b.style,{left:op.x/7.2+'%',top:op.y/7.2+'%',width:op.w/7.2+'%',height:op.h/7.2+'%',transform:'rotate('+op.a+'deg)',borderRadius:op.circle?'50%':'0'});
       b.disabled=busy;
+      if(used)b.dataset.photo=String(photos.indexOf(pics[i]));
       if(used&&switching>=0&&photos.indexOf(pics[i])===switching)b.classList.add('chosen');
       b.onclick=()=>{if(used)selectCell(i,op);else if(!busy)$('files').click()};
       panel.append(b);
     }
   });
-  $('caption').textContent=demo?(hasSamples?'示例照片 · 选择照片后替换':'点照片区域添加照片'):switching>=0?'选择另一张照片互换位置':'点照片可裁剪、替换或互换';
+  $('caption').textContent=demo?(hasSamples?'示例照片 · 选择照片后替换':'点照片区域添加照片'):switching>=0?'选择另一张照片互换位置':photos.length>1&&layout.count>1?'轻点编辑，长按拖动换位':'点照片可裁剪或替换';
 }
 function refresh(){
   const n=photos.length,total=layout.count,amount=Math.min(n,total),rest=total-amount;
@@ -292,12 +296,89 @@ document.addEventListener('drop',e=>{
   e.preventDefault();document.body.classList.remove('dragging');if(!document.querySelector('dialog[open]'))add(e.dataTransfer.files);
 });
 function trade(a,b){[photos[a],photos[b]]=[photos[b],photos[a]]}
+// Let a normal flick scroll the page. Only lock scrolling after a real hold.
+function enableSwap(area,isTray){
+  let held=null,blockClick=false;
+  const photoAt=node=>node?.closest('button[data-photo]');
+  const getTarget=p=>{
+    const b=photoAt(document.elementFromPoint(p.clientX,p.clientY));
+    return b&&area.contains(b)&&!b.disabled&&b.dataset.photo!==held.source.dataset.photo?b:null;
+  };
+  function move(e){
+    if(!held)return;
+    if(e.touches&&e.touches.length!==1){stop();return}
+    const p=e.touches?.[0]||e;
+    if(!held.ghost){
+      if(Math.abs(p.clientX-held.x)+Math.abs(p.clientY-held.y)>7)stop();
+      return;
+    }
+    if(e.cancelable)e.preventDefault();
+    const over=getTarget(p);
+    if(over!==held.target){
+      held.target?.classList.remove('drag-into');
+      held.target=over;
+      over?.classList.add('drag-into');
+    }
+    held.ghost.style.transform='translate('+(p.clientX-25)+'px,'+(p.clientY-67)+'px) rotate(-7deg)';
+  }
+  function begin(e){
+    stop();blockClick=false;
+    if(busy||photos.length<2||(!isTray&&layout.count<2)||e.touches&&e.touches.length!==1)return;
+    const source=photoAt(e.target);
+    if(!source||source.disabled)return;
+    const p=e.touches?.[0]||e;
+    const d=held={source,x:p.clientX,y:p.clientY,pic:photos[Number(source.dataset.photo)]};
+    d.timer=setTimeout(()=>{
+      if(held!==d||!source.isConnected||busy||!d.pic)return;
+      blockClick=true;
+      const ghost=d.ghost=canvas(136);
+      Layouts.cover(ghost.getContext('2d'),d.pic.thumb,d.pic,0,0,136,136);
+      ghost.className='classic-carry';
+      (isTray?$('library'):document.body).append(ghost);
+      source.classList.add('drag-from');
+      move(p);
+    },300);
+  }
+  function stop(e){
+    if(!held)return;
+    const d=held;
+    clearTimeout(d.timer);
+    const p=e?.changedTouches?.[0]||e;
+    const b=p&&d.ghost?getTarget(p):null;
+    d.ghost?.remove();d.source.classList.remove('drag-from');
+    d.target?.classList.remove('drag-into');
+    held=null;
+    if(b&&!busy&&photos[Number(d.source.dataset.photo)]===d.pic){
+      if(e.cancelable)e.preventDefault();
+      trade(Number(d.source.dataset.photo),Number(b.dataset.photo));
+      libraryPick=switching=-1;refresh();if(isTray)updateLibrary();
+    }
+  }
+  area.addEventListener('touchstart',begin,{passive:true});
+  area.addEventListener('touchmove',move,{passive:false});
+  area.addEventListener('touchend',stop);
+  area.addEventListener('touchcancel',()=>stop());
+  area.addEventListener('pointerdown',e=>{
+    if(e.pointerType==='touch'||e.button!==0)return;
+    begin(e);if(held)held.source.setPointerCapture(e.pointerId);
+  });
+  area.addEventListener('pointermove',e=>{if(e.pointerType!=='touch'&&e.buttons)move(e)});
+  area.addEventListener('pointerup',e=>{if(e.pointerType!=='touch')stop(e)});
+  area.addEventListener('pointercancel',e=>{if(e.pointerType!=='touch')stop()});
+  area.addEventListener('contextmenu',e=>{if(held)e.preventDefault()});
+  area.addEventListener('click',e=>{
+    if(blockClick){blockClick=false;e.preventDefault();e.stopImmediatePropagation()}
+  },true);
+  window.addEventListener('blur',()=>stop());
+}
+enableSwap(grid,false);
+enableSwap($('tray'),true);
 function updateLibrary(){
   $('libraryTip').textContent=libraryPick>=0?'已选第 '+(libraryPick+1)+' 张，点另一张互换位置，或移除选中的照片。':'点两张照片可交换顺序。'+(photos.length>layout.count?'浅色编号是本款暂未使用的照片。':'');
   $('remove').disabled=libraryPick<0;
   $('tray').replaceChildren();
   photos.forEach((pic,i)=>{
-    const b=el('button',i>=layout.count?'extra':'');b.dataset.id=pad(i+1);
+    const b=el('button',i>=layout.count?'extra':'');b.dataset.id=pad(i+1);b.dataset.photo=String(i);
     b.setAttribute('aria-pressed',String(i===libraryPick));b.setAttribute('aria-label',pad(i+1)+' '+pic.file.name);
     const c=canvas(160);Layouts.cover(c.getContext('2d'),pic.thumb,pic,0,0,160,160);b.append(c);
     b.onclick=()=>{

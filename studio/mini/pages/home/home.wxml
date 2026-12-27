@@ -111,7 +111,7 @@
       <view class="guide-title">照片，只留在你手里</view>
       <view class="tip">选图、裁剪和出图均在本机完成。只记住收藏和最近使用的模板，退出前请保存作品。</view>
       <view class="guide-title">怎么发朋友圈</view>
-      <view class="tip">先选模板或照片，在预览里点照片调整构图。想分张发就选「分张保存」，在朋友圈按 01 到最后一张的顺序勾选。</view>
+      <view class="tip">选图后，轻滑预览调整取景。长按照片或缩略图，拖到另一张上松手换位。点选照片后也可以点「替换」。分张保存后，在朋友圈按 01 到最后一张的顺序勾选。</view>
       <view class="guide-title">关于 {{total}} 个版式</view>
       <view class="tip">同一系列的不同出图数已合并展示。在分类或编辑器里可以逐款选择。</view>
       <button class="motion-switch" bindtap="reduceMotion"><text>减少动效</text><view class="switch {{reduced?'is-on':''}}"><view class="handle"></view></view></button>

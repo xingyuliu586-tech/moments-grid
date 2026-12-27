@@ -3,7 +3,7 @@
 module.exports=function special(A,add){
   const {themes,label,line,star,turn,box,dot,oval,seal,doodle,sans,serif,mono,tau,two,miniCal}=A
   const black='#171719', white='#fff', lime='#c4ff39',pink='#ffbdda'
-  themes.yearbook=[62,71,100,65,78,79,90,88,82,99,73,77]
+  themes.yearbook=[33,47,16,26,65,110,2,0,60,18,71,30]
   themes.petcard=[75,87,40,20,7,45,1]
   themes.friends=[65,70,74,77,90,92,102,99,69,85,78,71,67,68]
   themes.traces=[71,75,66,65,70,62,64,76,67,73,77,63,72,74,69,68]

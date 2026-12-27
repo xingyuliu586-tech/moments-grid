@@ -30,7 +30,7 @@ function reset(photo){Object.assign(photo,{x:.5,y:.5,zoom:1,rotate:0})}
 function picData(index){
   const sel=S.photos[index]
   return {selected:index,zoom:sel?Math.round(sel.zoom*100):100,x:sel?Math.round(sel.x*100):50,y:sel?Math.round(sel.y*100):50,
-    angle:sel?sel.rotate*90:0,into:sel?'pic-'+sel.uid:''}
+    angle:sel?sel.rotate*90:0,into:sel?'pic-'+sel.uid+'-'+index:''}
 }
 function sceneSize(grid){
   const sys=D.system(),ratio=grid.width/grid.height
@@ -41,13 +41,14 @@ function sceneSize(grid){
   const h=Math.round(w/ratio)
   return {stage:'width:'+w+'px;height:'+h+'px;',width:w,height:h}
 }
-Page({
+Page(Object.assign({},require('./gestures'),{
   data:{
     nav:'',web:false,name:'',id:'',out:1,count:0,photos:[],total:0,selected:0,lack:0,ready:false,
     year:String(new Date().getFullYear()),yearDraft:'',items:[],textPage:0,labels:[],hasYear:false,
     tools,tool:'photos',variants:[],others:[],favorite:false,repeat:false,swapping:false,
     tone:'normal',paper:'#ffffff',gap:14,edge:0,center:false,tones,papers,partial:false,
-    stage:'',flip:'even',busy:'',drawing:true,problem:'',auto:false,reduced:false,zoom:100,x:50,y:50
+    stage:'',flip:'even',busy:'',drawing:true,problem:'',auto:false,reduced:false,zoom:100,x:50,y:50,
+    carrying:false,fromStrip:false,fromIndex:-1,overIndex:-1,sourceBox:'',targetBox:'',ghost:'',ghostPos:'',canUndo:false
   },
   onLoad(params){
     const sys=D.system()
@@ -61,6 +62,7 @@ Page({
     this.loadTemplate(t||C.byId['shore-1'])
   },
   onShow(){this.returning=false},
+  onHide(){this.cancelDrag()},
   async onReady(){
     try{
       this.canvas=await D.getCanvas(this,'preview')
@@ -68,11 +70,13 @@ Page({
     }catch(e){this.fail(e)}
   },
   onResize(){
+    this.cancelDrag()
     if(this.grid){this.size=sceneSize(this.grid);this.setData({stage:this.size.stage})}
     this.setData({nav:D.system().nav})
   },
   onUnload(){
     this.closed=true
+    this.cancelDrag()
     this.serial++
     clearTimeout(this.debounce)
     this.atlas=null;this.cache={};this.pictures=[]
@@ -89,6 +93,7 @@ Page({
     D.toast(active?'已加入收藏':'已取消收藏')
   },
   loadTemplate(t){
+    this.cancelDrag()
     this.t=t
     S.useTemplate(t.id)
     this.draft=this.drafts[t.family]||(this.drafts[t.family]={title:t.caption,texts:{}})
@@ -129,6 +134,8 @@ Page({
     this.setData({labels,items,textPage:page,hasText:!!texts.length})
   },
   sync(active=this.data.selected){
+    this.cancelDrag()
+    this.lastSwap=null
     const count=S.photos.length, selected=clamp(active,0,Math.max(count-1,0))
     if(this.data.auto){
       const next=S.smart(count,this.t.out)
@@ -137,7 +144,7 @@ Page({
     }
     const repeat=this.data.repeat&&count>0&&count<this.t.count
     this.setData(Object.assign({
-      repeat,photos:S.compact(S.photos),swapping:false
+      repeat,photos:S.compact(S.photos),swapping:false,canUndo:false
     },status(count,this.t,repeat),picData(selected)))
   },
   async prepare(){
@@ -148,12 +155,17 @@ Page({
       let pics
       if(!S.photos.length){
         const selected=this.t
-        const atlas=this.atlas||[]
+        const atlas=[], previous=this.atlas||[]
         const sheets=Array.from(new Set(selected.theme.slice(0,selected.count).map(B.sheet)))
-        for(const i of sheets){
-          if(!atlas[i])atlas[i]=await D.image(canvas,'/create/demo/sheet'+i+'.jpg')
-          if(this.closed||this.serial!==token)return
+        const load=async i=>{
+          atlas[i]=previous[i]||await D.image(canvas,'/create/demo/sheet'+i+'.jpg')
         }
+        if(D.web)await Promise.all(sheets.map(load))
+        else for(const i of sheets){
+          if(this.closed||this.serial!==token)return
+          await load(i)
+        }
+        if(this.closed||this.serial!==token)return
         this.atlas=atlas
         pics=B.samplePics(this.t,this.atlas)
       }else{
@@ -200,6 +212,7 @@ Page({
     }catch(e){D.toast('暂时无法打开预览')}
   },
   changeTool(e){
+    this.cancelDrag()
     const tool=e.currentTarget.dataset.tool
     this.setData({tool,swapping:false})
   },
@@ -210,6 +223,7 @@ Page({
     if(t&&t.id!==this.t.id)this.loadTemplate(t)
   },
   async pick(e){
+    this.cancelDrag()
     const replace=e&&e.currentTarget&&e.currentTarget.dataset.replace==='yes'?this.data.selected:-1
     const start=S.photos.length
     const n=await S.choose(this,replace)
@@ -219,21 +233,22 @@ Page({
   },
   select(index){
     if(index<0||index>=S.photos.length)return
-    if(this.data.swapping){
-      const s=this.data.selected
-      const a=S.photos[s]
-      S.photos[s]=S.photos[index];S.photos[index]=a
-      this.sync(index);this.prepare()
-    }else this.setData(picData(index))
+    if(this.data.swapping)this.exchange(this.data.selected,index)
+    else this.setData(picData(index))
   },
-  selectPic(e){this.select(Number(e.currentTarget.dataset.index))},
+  selectPic(e){
+    if(this.ignoreTap){this.ignoreTap=false;return}
+    this.select(Number(e.currentTarget.dataset.index))
+  },
   pictureAt(x,y){
     return B.hitTest(this.layout,this.grid,x/this.size.width*this.grid.width,y/this.size.height*this.grid.height)
   },
   canvasTap(e){
-    if(this.dragged){this.dragged=false;return}
+    if(this.ignoreTap){this.ignoreTap=false;return}
     if(this.data.drawing)return
-    const hit=this.pictureAt(e.detail.x,e.detail.y)
+    const tap=this.tapPoint||e.detail
+    this.tapPoint=null
+    const hit=this.pictureAt(tap.x,tap.y)
     if(this.data.tool==='type'&&hit){this.setData({textPage:hit.tile});this.fields();return}
     if(!S.photos.length){this.pick();return}
     if(!hit||hit.index==null)return
@@ -242,33 +257,6 @@ Page({
     if(i>=S.photos.length){this.pick();return}
     this.select(i)
   },
-  startDrag(e){
-    this.dragged=false
-    if(!S.photos.length||this.data.swapping||this.data.tool!=='photos'||this.data.drawing)return
-    const point=e.touches[0]
-    const hit=this.pictureAt(point.x,point.y)
-    if(!hit||!hit.op)return
-    const i=this.data.repeat?hit.index%S.photos.length:hit.index
-    const pic=S.photos[i]
-    if(!pic)return
-    this.drag={x:point.x,y:point.y,i,op:hit.op,px:pic.x,py:pic.y}
-  },
-  moveDrag(e){
-    if(!this.drag)return
-    const t=e.touches[0], {i,x,y,op,px,py}=this.drag, p=S.photos[i]
-    if(!p||Math.abs(t.x-x)+Math.abs(t.y-y)<5)return
-    this.dragged=true
-    const k=this.grid.width/this.size.width, a=-(op.a*Math.PI/180+(p.rotate||0)*Math.PI/2)
-    const w=op.w*(op.slice==null?1:(op.slice.cols||3)),h=op.h*(op.slice==null?1:(op.slice.rows||3))
-    const ratio=p.rotate%2?h/w:w/h
-    const dw=Math.min(p.w,p.h*ratio)/p.zoom,dh=dw/ratio
-    const dx=((t.x-x)*Math.cos(a)-(t.y-y)*Math.sin(a))*k/(p.rotate%2?h:w)
-    const dy=((t.x-x)*Math.sin(a)+(t.y-y)*Math.cos(a))*k/(p.rotate%2?w:h)
-    p.x=p.w>dw+.001?clamp(px-dx*dw/(p.w-dw)):px
-    p.y=p.h>dh+.001?clamp(py-dy*dh/(p.h-dh)):py
-    this.schedule()
-  },
-  endDrag(){if(this.drag&&this.dragged)this.setData(picData(this.drag.i));this.drag=null},
   swap(){
     if(S.photos.length<2){D.toast('选两张以上就能交换位置');return}
     this.setData({swapping:!this.data.swapping})
@@ -341,6 +329,7 @@ Page({
   },
   centerLast(){this.setData({center:!this.data.center});this.build();this.paint()},
   async next(){
+    if(this.data.carrying)return
     if(this.returning||this.data.busy)return
     if(!this.data.ready){this.setData({tool:'photos'});await this.pick();return}
     if(this.data.remaining>0&&!await D.confirm('使用前 '+this.t.count+' 张照片？','还有 '+this.data.remaining+' 张照片保留在本次相册里。可以返回调整顺序或换版式。','继续'))return
@@ -352,4 +341,4 @@ Page({
   onShareAppMessage(){
     return {title:'片刻拼图 · '+this.t.name,path:this.data.auto?'/pages/home/home':'/create/editor/editor?id='+this.t.id}
   }
-})
+}))

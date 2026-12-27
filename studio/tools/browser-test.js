@@ -58,6 +58,7 @@ async function firstPass(browser,url){
     await page.goto(url)
     await page.locator('[aria-label="搜索模板"]').click()
     await page.locator('.search-input').fill('海岸刊物')
+    await page.waitForFunction(()=>document.querySelectorAll('.work-card').length===1)
     await page.locator('.work-tap[data-id="shore-1"]').click()
     await status(page)
     await shot(page,'editor-'+width)
@@ -211,8 +212,94 @@ async function browse(browser,url){
   console.log('PASS filter, favorite, search, smart grid')
   await page.close()
 }
+// Use Chromium's touch pipeline so scrolling, click synthesis and touchcancel
+// behave like a phone. Verify the actual pixels of the ZIP, not only the UI.
+async function gestures(browser,url){
+  const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true,acceptDownloads:true})
+  subscribe(page)
+  const input=await page.context().newCDPSession(page)
+  const send=(type,p)=>input.send('Input.dispatchTouchEvent',{type,touchPoints:p?[{x:p.x,y:p.y,id:8}]:[]})
+  const point=async(selector,i=0,x=.5,y=.5)=>{
+    const r=await page.locator(selector).nth(i).boundingBox()
+    return {x:r.x+r.width*x,y:r.y+r.height*y}
+  }
+  const ids=()=>page.locator('.photo-thumb').evaluateAll(els=>els.map(x=>Number(x.dataset.uid)))
+  const check=async arr=>assert.deepEqual(await ids(),arr)
+  const drag=async(a,b,hold=true,action='touchEnd',label)=>{
+    await send('touchStart',a)
+    if(hold)await page.locator('.lift-photo').waitFor({timeout:2600})
+    for(let i=1;i<=6;i++)await send('touchMove',{x:a.x+(b.x-a.x)*i/6,y:a.y+(b.y-a.y)*i/6})
+    if(label){
+      await page.locator('.swap-label').waitFor()
+      assert.match(await page.locator('.swap-label').innerText(),/松手交换/)
+      await shot(page,label)
+    }
+    await send(action)
+    await page.locator('.lift-photo').waitFor({state:'hidden'})
+    await page.waitForTimeout(200)
+  }
+  try{
+    await view(page,url,'original-4')
+    await choose(page,'.edit-footer .btn',files(4))
+    await status(page)
+    const cell=(x,y)=>point('.picture-canvas',0,x,y)
+    const a=await cell(.23,.23),b=await cell(.75,.24),z=await cell(.75,.75)
+    await check([1,2,3,4])
+    await drag(a,z,true,'touchEnd','swap-preview')
+    await check([4,2,3,1])
+    await page.locator('.undo-swap').tap()
+    await check([1,2,3,4])
+    await drag(a,b,true,'touchCancel')
+    await check([1,2,3,4])
+    await drag(a,{x:12,y:z.y})
+    await check([1,2,3,4])
+    await drag(a,await cell(.28,.35),false)
+    await check([1,2,3,4])
+    assert.notEqual(await page.locator('[aria-label="上下位置"]').inputValue(),'50')
+    await page.locator('.tool-row .reset:visible').first().tap()
+    const thumb=async i=>point('.photo-thumb',i)
+    await drag(await thumb(0),await thumb(2),true,'touchEnd','swap-rail')
+    await check([3,2,1,4])
+    await drag(await thumb(3),b)
+    await check([3,4,1,2])
+    await page.locator('.photo-actions .action').first().tap()
+    await drag(a,b,false)
+    await check([4,3,1,2])
+    await page.touchscreen.tap(a.x,a.y)
+    assert.equal(await page.locator('.photo-thumb.chosen').getAttribute('data-uid'),'4')
+    await choose(page,'.photo-actions [data-replace="yes"]',[files(5)[4]])
+    await page.locator('.photo-thumb[data-uid="5"]').waitFor()
+    await check([5,3,1,2])
+    await saveScreen(page)
+    await checkZip(page,4,1080,[palette[4],palette[2],palette[0],palette[1]])
+    console.log('PASS touch drag, tap, quick pan, swap mode, cancel, rail to canvas, undo, replace and JPEG order')
+    await view(page,url,'classic')
+    await choose(page,'.edit-footer .btn',files(81))
+    await page.locator('.photo-thumb').nth(80).waitFor({state:'attached'})
+    await status(page)
+    const before=await ids()
+    await drag(await cell(1/18,1/18),await cell(17/18,17/18))
+    const after=before.slice()
+    ;[after[0],after[80]]=[after[80],after[0]]
+    assert.deepEqual(await ids(),after)
+    await page.waitForFunction(()=>document.querySelector('.photo-thumb.chosen').getBoundingClientRect().right<=document.querySelector('.photos-scroll').getBoundingClientRect().right+1)
+    await page.waitForTimeout(110)
+    const rail=page.locator('.photos-scroll')
+    const offset=()=>rail.evaluate(el=>el.scrollLeft)
+    const x0=await offset()
+    assert(x0>300,'selected photo should be visible at end of strip')
+    await drag(await point('.photos-scroll',0,.28),await point('.photos-scroll',0,.88),false)
+    assert((await offset())<x0-25,'quick swipe should still scroll')
+    assert.deepEqual(await ids(),after)
+    console.log('PASS first to 81st and flick-to-scroll thumbnails')
+  }catch(e){
+    await page.screenshot({path:path.join(out,'gesture-failure.png')})
+    throw e
+  }finally{await page.close()}
+}
 local(async(browser,url)=>{
   const only=process.env.CHECK
+  if(!only||only==='gestures')await gestures(browser,process.argv[3]||url)
   if(!only||only==='first')await firstPass(browser,url)
   if(!only||only==='sets')await sets(browser,url)
   if(!only||only==='browse')await browse(browser,url)

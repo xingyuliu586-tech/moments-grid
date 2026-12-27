@@ -10,15 +10,19 @@
     <view class="stage">
       <view class="canvas-area">
         <view class="display flip-{{flip}}" style="{{stage}}">
-          <canvas type="2d" class="picture-canvas" id="preview" bindtap="canvasTap" bindtouchstart="startDrag" catchtouchmove="moveDrag" bindtouchend="endDrag" aria-label="拼图预览" />
+          <canvas type="2d" class="picture-canvas" id="preview" bindtap="canvasTap" bindtouchstart="startDrag" catchtouchmove="moveDrag" bindtouchend="endDrag" bindtouchcancel="cancelDrag" aria-label="拼图预览，轻滑调整取景，长按拖动交换照片" />
+          <view wx:if="{{sourceBox}}" class="swap-cue swap-source" style="{{sourceBox}}"></view>
+          <view wx:if="{{targetBox}}" class="swap-cue swap-target" style="{{targetBox}}"></view>
+          <view wx:if="{{carrying && !fromStrip}}" class="lift-photo" style="{{ghostPos}}"><image mode="aspectFill" src="{{ghost}}" /></view>
           <view wx:if="{{drawing}}" class="stage-loading"><view class="spinner"></view></view>
           <button wx:if="{{problem}}" class="stage-loading error" bindtap="retry">{{problem}} · 重试</button>
         </view>
       </view>
       <view class="stage-caption">
-        <view class="stage-label"><text class="status-dot {{ready?'lit':''}}"></text>{{progress}}</view>
-        <text class="summary">用 {{count}} 张 · 出 {{out}} 张</text>
-        <button class="expand" bindtap="expand" aria-label="放大预览"><image class="small-icon" src="/art/icons/expand.png" /></button>
+        <view wx:if="{{!carrying}}" class="stage-label"><text class="status-dot {{ready?'lit':''}}"></text>{{progress}}</view>
+        <text wx:if="{{!carrying}}" class="summary">用 {{count}} 张 · 出 {{out}} 张</text>
+        <button wx:if="{{!carrying}}" class="expand" bindtap="expand" aria-label="放大预览"><image class="small-icon" src="/art/icons/expand.png" /></button>
+        <view wx:if="{{carrying}}" class="swap-label">{{overIndex>=0?'松手交换第 '+(fromIndex+1)+' 和第 '+(overIndex+1)+' 张':'拖到另一张照片上，松手换位'}}</view>
       </view>
     </view>
     <view class="deck">
@@ -27,7 +31,7 @@
           <image class="tool-icon" src="/art/icons/{{item.icon}}{{item.id===tool?'-on':''}}.png" />{{item.name}}
         </button>
       </view>
-      <scroll-view class="toolbody" scroll-y="{{true}}" enhanced="{{true}}" show-scrollbar="{{false}}">
+      <scroll-view class="toolbody {{carrying?'locked':''}}" scroll-y="{{!carrying}}" enhanced="{{true}}" show-scrollbar="{{false}}">
         <view class="inside enter" wx:if="{{tool==='photos'}}">
           <view wx:if="{{!total}}" class="pick-first">
             <button class="upload-panel" bindtap="pick">
@@ -43,19 +47,21 @@
             <view class="tool-row">
               <text class="tool-name">{{swapping?'点另一张交换位置':'已选 '+total+' 张'}}</text>
               <view class="spacer"></view>
+              <button wx:if="{{canUndo && !swapping}}" class="link undo-swap" bindtap="undoSwap">撤销换位</button>
               <button wx:if="{{lack}}" class="link repeat-link" bindtap="loop">{{repeat?'取消循环':'循环补齐'}}</button>
               <button wx:if="{{total>1}}" class="flat shuffle" bindtap="shuffle"><image class="tiny-icon" src="/art/icons/shuffle.png" />打乱</button>
             </view>
-            <scroll-view scroll-x="{{true}}" class="horizontal photos-scroll" enhanced="{{true}}" show-scrollbar="{{false}}" scroll-into-view="{{into}}">
+            <scroll-view scroll-x="{{!carrying}}" class="horizontal photos-scroll {{carrying?'locked':''}}" enhanced="{{true}}" show-scrollbar="{{false}}" scroll-into-view="{{into}}">
               <view class="inline-row photos-row">
                 <button class="photo-add" bindtap="pick" aria-label="继续选照片"><image class="icon" src="/art/icons/add.png" /></button>
-                <button wx:for="{{photos}}" wx:key="uid" id="pic-{{item.uid}}" class="photo-thumb {{selected===item.i?'chosen':''}} {{item.i>=count?'unused':''}}" data-index="{{item.i}}" bindtap="selectPic">
+                <button wx:for="{{photos}}" wx:key="uid" id="pic-{{item.uid}}-{{item.i}}" data-uid="{{item.uid}}" class="photo-thumb {{selected===item.i?'chosen':''}} {{item.i>=count?'unused':''}} {{fromIndex===item.i?'lifting':''}} {{overIndex===item.i?'receiving':''}}" data-index="{{item.i}}" bindtap="selectPic" bindtouchstart="thumbStart" bindtouchmove="moveDrag" bindtouchend="endDrag" bindtouchcancel="cancelDrag" aria-label="第 {{item.num}} 张照片，长按拖动换位">
                   <image src="{{item.src}}" class="photo-content" mode="aspectFill" lazy-load="{{true}}" />
                   <text class="photo-index">{{item.num}}</text>
                 </button>
               </view>
             </scroll-view>
-            <view class="pic-hint">{{remaining?'当前模板使用前 '+count+' 张，其余照片仍保留。':'点选预览中的照片，再拖动调整位置。'}}</view>
+            <view class="pic-hint">{{swapping?'点另一张，或在预览中直接拖动换位。':(total>1?(count>1?'长按照片拖动换位，轻滑预览调整取景。':'长按下方缩略图拖动换位，轻滑预览调整取景。'):'轻滑预览调整取景，点「替换」换一张。')}}</view>
+            <view wx:if="{{remaining}}" class="pic-hint">当前模板使用前 {{count}} 张，其余照片仍保留。</view>
             <view class="photo-actions">
               <button class="action" bindtap="swap"><image class="small-icon" src="/art/icons/replace.png" />{{swapping?'取消':'换位'}}</button>
               <button class="action" data-replace="yes" bindtap="pick"><image class="small-icon" src="/art/icons/addphoto.png" />替换</button>
@@ -136,5 +142,6 @@
       </view>
     </view>
   </view>
+  <view wx:if="{{carrying && fromStrip}}" class="lift-photo lift-strip" style="{{ghostPos}}"><image mode="aspectFill" src="{{ghost}}" /></view>
   <view class="busy" wx:if="{{busy}}"><view class="busy-box"><view class="spinner"></view><text>{{busy}}</text></view></view>
 </view>

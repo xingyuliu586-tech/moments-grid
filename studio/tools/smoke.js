@@ -73,12 +73,26 @@ local(async(browser,localUrl)=>{
     await page.locator('.tool-tab[data-tool="photos"]').click()
     const clicked=page.waitForEvent('filechooser')
     await page.locator('.edit-footer .btn').click()
-    const demo=await Promise.all([0,3,6,9].map(async i=>({
+    const {width}=await sharp('../winter.webp').metadata(),step=width/4
+    const demo=await Promise.all([5,7,4,8].map(async i=>({
       name:'demo-'+i+'.jpg',mimeType:'image/jpeg',
-      buffer:await sharp('tools/seoul.webp').extract({left:Math.round(i%4*313.5)+5,top:Math.round(Math.floor(i/4)*313.5)+5,width:303,height:303}).jpeg({quality:92}).toBuffer()
+      buffer:await sharp('../winter.webp').extract({left:Math.round(i%4*step)+5,top:Math.round(Math.floor(i/4)*step)+5,width:Math.floor(step)-10,height:Math.floor(step)-10}).jpeg({quality:92}).toBuffer()
     })))
     await (await clicked).setFiles(demo)
     await page.locator('.photo-thumb').last().waitFor()
+    await page.locator('.editor .stage-loading').waitFor({state:'hidden'})
+    await page.waitForTimeout(360)
+    const cdp=await ctx.newCDPSession(page)
+    const r=await page.locator('.picture-canvas').boundingBox()
+    const touch=(type,x,y)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:x?[{x:r.x+r.width*x,y:r.y+r.height*y,id:1}]:[]})
+    await touch('touchStart',.72,.24)
+    await page.locator('.lift-photo').waitFor()
+    await touch('touchMove',.73,.76)
+    await page.locator('.swap-target').waitFor()
+    await shoot(page,'手机拖动换位')
+    await touch('touchEnd')
+    await page.locator('.undo-swap').waitFor()
+    assert.deepEqual(await page.locator('.photo-thumb').evaluateAll(els=>els.map(el=>Number(el.dataset.uid))),[1,4,3,2])
     await page.locator('.edit-footer .btn').click()
     await page.locator('.proof').first().waitFor()
     await page.locator('.check-post').click()

@@ -4,13 +4,13 @@ const layouts=require('./layouts')
 const byId={}
 layouts.list.forEach(t=>{byId[t.id]=t})
 
-function sheet(id){return id<36?0:id<61?1:id===61?2:3+Math.floor((id-62)/16)}
+const {position,sheet}=require('./album')
 function samplePics(template,atlases){
   const pictures=[]
   for(let i=0;i<template.count;i++){
     const id=template.theme[i%template.theme.length]
-    const n=id>61?4:(id===61?1:(id>=36?5:6)), j=id>61?(id-62)%16:(id===61?0:(id>=36?id-36:id))
-    const thumb=atlases[sheet(id)]
+    const {n,j,sheet:source}=position(id)
+    const thumb=atlases[source]
     const w=(thumb.naturalWidth||thumb.width)/n,h=(thumb.naturalHeight||thumb.height)/n
     const pad=n===1?0:Math.max(2,w*.017)
     const region=[j%n*w+pad,Math.floor(j/n)*h+pad,w-pad*2,h-pad*2]

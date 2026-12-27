@@ -90,3 +90,17 @@
 .next-arrow{width:34rpx;height:34rpx;margin-left:14rpx}
 .privacy{display:flex;align-items:center;justify-content:center;margin-top:13rpx;font-size:21rpx;color:#84858b}
 .privacy .tiny-icon{width:22rpx;height:22rpx;opacity:.52;margin-right:6rpx}
+.swap-cue,.lift-photo{position:absolute;pointer-events:none;z-index:5}
+.swap-source{background:rgba(12,14,18,.28);border:2px dashed #fff}
+.swap-target,.photo-thumb.receiving{background:rgba(191,255,48,.23);box-shadow:inset 0 0 0 3px #beff38,inset 0 0 0 4px #20241b}
+.photo-thumb.receiving{opacity:1;border-color:#141414;background:#c2fa46}
+.photo-thumb.lifting .photo-content{opacity:.43}
+.photo-thumb,.picture-canvas{-webkit-touch-callout:none;user-select:none}
+.lift-photo{width:52px;height:52px;background:#fbfbfb;box-shadow:0 5px 13px #0004;border:2px solid white;border-radius:10px;top:0;left:0;will-change:transform}
+.lift-photo image{border-radius:8px;width:100%;height:100%}
+.lift-strip{position:fixed;z-index:88}
+.swap-label{color:#151712;background:#c2fa46;font-size:24rpx;font-weight:600;padding:8rpx 23rpx;border-radius:30rpx;margin:auto}
+.undo-swap{font-size:24rpx;margin-right:18rpx}
+.undo-swap+.shuffle{margin-left:5rpx}
+.locked{overflow:hidden!important;touch-action:none}
+@media(max-width:355px){.undo-swap,.repeat-link,.shuffle{font-size:22rpx}.shuffle{margin-left:12rpx}.tool-name{font-size:25rpx}}

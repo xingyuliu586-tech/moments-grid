@@ -41,7 +41,7 @@ function offline(){
   }
   for(const file of walk('mini/art/icons'))inline(file.slice(4),file)
   for(const file of walk('web/art/previews'))inline(file.slice(3),file)
-  const src=['../samples.webp','tools/city.webp','../coast.webp','tools/seoul.webp','tools/tokyo.webp','tools/chrome.webp']
+  const src=require('../mini/lib/album').sources
   src.forEach((f,i)=>inline('/create/demo/sheet'+i+'.jpg',f))
   const js=utf('dist/studio.js').replace(/<\/script/ig,'<\\/script')
   return utf('index.html')
