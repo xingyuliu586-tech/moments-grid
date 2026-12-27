@@ -13,8 +13,11 @@
   <view class="out-main" wx:if="{{!empty}}">
     <view class="export-preview">
       <view class="output-heading">
-        <text>{{name}}</text>
+        <text>{{name}}</text><view class="spacer"></view>
         <text class="output-size">{{size}}</text>
+        <button class="check-post" wx:if="{{mode==='tiles' && files.length}}" bindtap="showSheet">
+          <image src="/art/icons/gallery.png" class="tiny-icon" />发圈预览
+        </button>
       </view>
       <view class="print-area">
         <view wx:if="{{working}}" class="render-progress">
@@ -63,6 +66,20 @@
         <button class="flat muted" bindtap="back">返回编辑</button>
       </view>
     </view>
+  </view>
+  <view class="scrim" wx:if="{{sheet}}" bindtap="closeSheet" catchtouchmove="noop"></view>
+  <view class="drawer post-preview safe-bottom {{night?'night':''}}" wx:if="{{sheet}}">
+    <view class="drawer-head">
+      <text class="large-title">发圈预览</text>
+      <button class="iconbtn" bindtap="closeSheet" aria-label="关闭发圈预览"><image class="icon" src="/art/icons/close{{night?'-light':''}}.png" /></button>
+    </view>
+    <view class="mock-grid mock-{{cols}}">
+      <view class="mock-tile" wx:for="{{files}}" wx:key="name" data-i="{{index}}" bindtap="preview" aria-role="button" aria-label="查看第 {{item.no}} 张">
+        <image class="mock-img" mode="aspectFill" src="{{item.path}}" />
+      </view>
+    </view>
+    <button class="night-toggle" bindtap="toggleNight">深色背景<view class="switch {{night?'is-on':''}}"><view class="handle"></view></view></button>
+    <view class="tip">按 01 到 0{{out}} 顺序模拟排列。实际间距随微信版本和设备而变化。</view>
   </view>
   <view class="busy" wx:if="{{busy}}"><view class="busy-box"><view class="spinner"></view><text>{{busy}}</text></view></view>
 </view>

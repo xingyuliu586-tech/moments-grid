@@ -8,7 +8,7 @@ Page({
   data:{
     web:false,nav:'',busy:'',mode:'tiles',out:1,name:'',quality:'standard',tip:'',
     cols:3,files:[],problem:'',working:false,progress:0,size:'',saved:0,complete:false,empty:false,
-    reduced:false
+    reduced:false,sheet:false,night:false
   },
   onLoad(){
     this.job=S.job
@@ -39,6 +39,10 @@ Page({
   },
   back(){if(!this.data.busy)D.back()},
   home(){if(!this.data.busy)D.home()},
+  showSheet(){this.setData({sheet:true})},
+  closeSheet(){this.setData({sheet:false})},
+  toggleNight(){this.setData({night:!this.data.night})},
+  noop(){},
   resizeMode(e){
     if(this.data.working||this.data.busy)return
     const {key,id}=e.currentTarget.dataset

@@ -12,7 +12,7 @@
 1. 运行时从 `mini/app.json` 进入 `mini/pages/home`。通过 `catalog.js` 的 `visible` 过滤风格与数量。先选照片时还有不计入目录的自动排版。
 2. `mini/create/editor` 持有每个主题的可编辑标题与小字草稿，`session.js` 仅在内存中保留原始照片临时路径与构图。不要把 Blob、画布节点和图片数组塞进 `setData`。
 3. `mini/lib/board.js` 负责布局投影，`layouts.js` 的 `drawOp` 在编辑与最终渲染时共用。同一幅全景的切片必须先裁整幅比例，再做等分。保持点击命中与旋转后的坐标相符。
-4. `mini/create/output` 保存整图或分张图片，按两档清晰度缓存本次导出。微信端允许恢复被取消的保存，网页端封装为本地 ZIP。
+4. `mini/create/output` 保存整图或分张图片，按两档清晰度缓存本次导出。发圈预览直接展示本次导出的分张文件，换深色背景只影响预览。微信端允许恢复被取消的保存，网页端封装为本地 ZIP。
 5. `tools/build.js` 是本项目 WXML 子集的构建器。新增原生控件或事件时同步维护 `web/runtime.js`。平台差异放在两个 `device.js`，便于同一页同时在微信与浏览器运行。
 6. 生成封面后更新 `tools/art.js` 的样片映射和 `README.md` 统计。相同系列的不同输出规格合并展示，筛选发图数后才展开。添加图集时同步检查主包和分包体积。
 
@@ -21,6 +21,12 @@
 - WCC 与 WCSC 编译。通过编译后的 WXML 和模拟 API 测试选图、切换工具、保存权限失败与重试、81 张分批添加。
 - 661 个版式的声明张数与画布操作，3,276 个分面，预览与导出像素一致性。切图以坐标渐变逐像素回拼，测试旋转和点击。
 - 网页端测试收藏、筛选、改字、从相册导入、四图和九图 ZIP 文件名与尺寸、高清导出、81 张年号、切换版式及取消返回。离线 HTML 用浏览器断网模式测试。
+
+## 本地验证与打包
+
+进入仓库的 `studio`，执行 `npm ci`。若改动了版式或样片，先运行 `npm run art`。随后执行 `npm run build`、`npm test`、`npm run test:browser`。浏览器测试使用本机的 Chrome、Edge 或 Playwright 的 Chromium，可以通过环境变量 `CHROME` 指定可执行文件路径。
+
+运行 `node tools/package.js <交付目录>` 导出小程序压缩包、离线网页版、说明和二维码。用 `node tools/smoke.js <交付目录> offline` 验证离线版。线上验收时将 `offline` 换成以斜杠结尾的完整站点地址。注意测试会在目标目录生成同名截图。改变网页功能后更新 `index.html` 中 JS 与 CSS 的版本参数，同步提交 `dist` 和 `download`。
 
 ## 正式上架之前
 

@@ -65,7 +65,8 @@ function cover(t){
   // artwork. The editor always builds the exact selected page count.
   if(t.out===2&&same.some(item=>item.out===4))src=same.find(item=>item.out===4)
   if([3,5,6,7,8].includes(t.out)&&same.some(item=>item.out===9))src=same.find(item=>item.out===9)
-  if(t.group==='切图'||t.exact)src=t
+  // Never reuse the wrong collection number, season, or month.
+  if(t.group==='切图'||t.exact||['shore','annual','quarter','flash','breeze','mirror'].includes(t.family))src=t
   return src.id
 }
 function card(t,faves){

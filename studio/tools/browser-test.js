@@ -126,6 +126,11 @@ async function sets(browser,url){
     await saveScreen(page)
     await shot(page,'output-'+n)
     assert.equal(await page.locator('.proof').count(),n)
+    await page.locator('.check-post').click()
+    assert.equal(await page.locator('.mock-img').count(),n)
+    await page.locator('.night-toggle').click()
+    await page.locator('.post-preview.night').waitFor()
+    await page.locator('.post-preview .iconbtn').click()
     await checkZip(page,n,1080,colors)
     if(n===4){
       await page.locator('[data-key="quality"][data-id="hd"]').click()
