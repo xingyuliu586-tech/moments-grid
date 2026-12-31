@@ -105,6 +105,37 @@ async function saveScreen(page){
   await page.locator('.edit-footer .btn').click()
   await page.locator('.proof').first().waitFor({timeout:30000})
 }
+async function recovery(browser,url){
+  const page=await browser.newPage({viewport:{width:390,height:752},isMobile:true,hasTouch:true,acceptDownloads:true})
+  page.setDefaultTimeout(30000)
+  try{
+    await page.addInitScript(()=>{
+      const make=URL.createObjectURL.bind(URL)
+      window.sources=[]
+      URL.createObjectURL=f=>{
+        const path=make(f)
+        if(f instanceof File)window.sources.push(path)
+        return path
+      }
+    })
+    await view(page,url,'classic')
+    await choose(page,'.edit-footer .btn',files(9))
+    await status(page)
+    assert.match(await page.locator('.stage-label').innerText(),/还差 72 张/)
+    // Invalidate a real blob only after the editor has decoded it.
+    await page.evaluate(()=>URL.revokeObjectURL(window.sources[2]))
+    await page.locator('.one-tile').tap()
+    await page.locator('.proof').waitFor()
+    assert.match(await page.locator('.preview-tip').innerText(),/第 3 张/)
+    await expectPixels(await download(page,'.save-zone .btn'),1080,1080,palette[0])
+    await page.locator('.save-zone .flat').tap()
+    await page.locator('.repeat-link').tap()
+    await saveScreen(page)
+    assert.equal(await page.locator('.proof').count(),9)
+    assert.match(await page.locator('.preview-tip').innerText(),/第 3 张/)
+    console.log('PASS completed panel export without loop, fallback on lost source, 9 repeated panels')
+  }finally{await page.close()}
+}
 async function sets(browser,url){
   const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true})
   subscribe(page)
@@ -299,6 +330,7 @@ async function gestures(browser,url){
 }
 local(async(browser,url)=>{
   const only=process.env.CHECK
+  if(!only||only==='recovery')await recovery(browser,url)
   if(!only||only==='gestures')await gestures(browser,process.argv[3]||url)
   if(!only||only==='first')await firstPass(browser,url)
   if(!only||only==='sets')await sets(browser,url)
