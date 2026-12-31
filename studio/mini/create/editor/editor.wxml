@@ -136,8 +136,11 @@
         </view>
       </scroll-view>
       <view class="edit-footer safe-bottom">
-        <button wx:if="{{!ready}}" class="btn accent fill" bindtap="next"><image class="button-icon" src="/art/icons/addphoto.png" />{{total?'继续添加照片':'从相册选择'}}</button>
-        <button wx:if="{{ready}}" class="btn accent fill" bindtap="next">生成作品 <image class="next-arrow" src="/art/icons/arrow.png" /></button>
+        <view class="export-actions">
+          <button wx:if="{{!ready}}" class="btn accent fill" bindtap="next"><image class="button-icon" src="/art/icons/addphoto.png" />{{total?'继续添加照片':'从相册选择'}}</button>
+          <button wx:if="{{ready}}" class="btn accent fill" bindtap="next">生成作品 <image class="next-arrow" src="/art/icons/arrow.png" /></button>
+          <button wx:if="{{id==='classic' && tileNo}}" class="one-tile dark" data-single="yes" bindtap="next" aria-label="单独导出第 {{tileNo}} 格">导出第 {{tileNo}} 格</button>
+        </view>
         <view class="privacy"><image class="tiny-icon" src="/art/icons/lock.png" />照片仅在本机处理</view>
       </view>
     </view>

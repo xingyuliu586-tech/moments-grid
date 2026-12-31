@@ -45,6 +45,7 @@
       <view class="large-title output-title">{{complete?(web?'下载已发起':'已保存到相册'):'保存作品'}}
         <image class="success-tick icon bump" wx:if="{{complete}}" src="/art/icons/check-on.png" />
       </view>
+      <view wx:if="{{tip}}" class="preview-tip">{{tip}}</view>
       <view wx:if="{{out>1}}" class="mode-row">
         <button class="mode-btn {{mode==='tiles'?'active':''}}" data-key="mode" data-id="tiles" bindtap="resizeMode">分张保存 · {{out}} 张</button>
         <button class="mode-btn {{mode==='full'?'active':''}}" data-key="mode" data-id="full" bindtap="resizeMode">拼成一张</button>
@@ -61,7 +62,7 @@
       <view class="save-zone safe-bottom">
         <button class="btn accent" disabled="{{working || !files.length}}" bindtap="saveAll">
           <image class="button-icon" src="/art/icons/save.png" />
-          {{working?'正在生成':(web?(mode==='tiles'?'下载 '+out+' 张图 · ZIP':'下载整图 · JPG'):(complete?'再次保存':(saved?'继续保存':'保存到相册')))}}
+          {{working?'正在生成':(web?(mode==='tiles'?'下载 '+out+' 张图 · ZIP':(mode==='single'?'下载第 '+tileNo+' 格 · JPG':'下载整图 · JPG')):(complete?'再次保存':(saved?'继续保存':'保存到相册')))}}
         </button>
         <button class="flat muted" bindtap="back">返回编辑</button>
       </view>

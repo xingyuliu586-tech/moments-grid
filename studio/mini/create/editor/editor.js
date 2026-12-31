@@ -29,7 +29,8 @@ const status=(pics,t,repeat)=>{
 function reset(photo){Object.assign(photo,{x:.5,y:.5,zoom:1,rotate:0})}
 function picData(index){
   const sel=S.photos[index]
-  return {selected:index,zoom:sel?Math.round(sel.zoom*100):100,x:sel?Math.round(sel.x*100):50,y:sel?Math.round(sel.y*100):50,
+  const tileNo=Math.min(Math.floor(S.photos.length/9),Math.floor(index/9)+1)
+  return {selected:index,tileNo,zoom:sel?Math.round(sel.zoom*100):100,x:sel?Math.round(sel.x*100):50,y:sel?Math.round(sel.y*100):50,
     angle:sel?sel.rotate*90:0,into:sel?'pic-'+sel.uid+'-'+index:''}
 }
 function sceneSize(grid){
@@ -328,14 +329,19 @@ Page(Object.assign({},require('./gestures'),{
     this.build();this.schedule()
   },
   centerLast(){this.setData({center:!this.data.center});this.build();this.paint()},
-  async next(){
+  async next(e){
     if(this.data.carrying)return
     if(this.returning||this.data.busy)return
-    if(!this.data.ready){this.setData({tool:'photos'});await this.pick();return}
-    if(this.data.remaining>0&&!await D.confirm('使用前 '+this.t.count+' 张照片？','还有 '+this.data.remaining+' 张照片保留在本次相册里。可以返回调整顺序或换版式。','继续'))return
+    const single=e&&e.currentTarget&&e.currentTarget.dataset.single==='yes'
+    if(single&&(this.t.id!=='classic'||!this.data.tileNo||this.data.tileNo*9>S.photos.length))return
+    if(!single&&!this.data.ready){this.setData({tool:'photos'});await this.pick();return}
+    if(!single&&this.data.remaining>0&&!await D.confirm('使用前 '+this.t.count+' 张照片？','还有 '+this.data.remaining+' 张照片保留在本次相册里。可以返回调整顺序或换版式。','继续'))return
     this.returning=true
     S.job={t:this.t,layout:this.layout,grid:this.grid,options:this.options(),year:this.data.year,
-      photos:S.photos.slice(0,this.t.count).map(p=>Object.assign({},p))}
+      tile:single?this.data.tileNo-1:null,
+      // A phone can release access to the original after the picker closes.
+      // Keep the already decoded browser image in memory, never in page data.
+      photos:S.photos.slice(0,this.t.count).map(p=>Object.assign({},p,{thumb:D.web?this.cache[p.uid]:null}))}
     D.nav('output')
   },
   onShareAppMessage(){

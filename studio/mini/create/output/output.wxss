@@ -1,4 +1,5 @@
 .output{background:#ffffff}
+.preview-tip{margin:14rpx 0;padding:18rpx 22rpx;background:#fff5db;color:#624414;font-size:24rpx;line-height:1.6;border-radius:18rpx}
 .output .editbar{background:#ffffff;padding-left:10rpx}
 .output .bar-name{font-size:33rpx;font-weight:650}
 .exporter{width:1px;height:1px;position:fixed;top:-40px;left:-40px;pointer-events:none}

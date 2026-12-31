@@ -18,8 +18,10 @@ Page({
     const sys=D.system()
     this.setData({nav:sys.nav,web:D.web,reduced:!!D.get('moment-reduced')})
     if(!this.job){this.setData({empty:true});return}
-    const {t,grid}=this.job
-    this.setData({out:t.out,cols:grid.cols,name:t.name,mode:t.out===1?'full':'tiles'})
+    const {t,grid,tile}=this.job
+    if(Number.isInteger(tile)){
+      this.setData({out:1,cols:1,name:t.name+' · 第 '+(tile+1)+' 格',mode:'single',tileNo:tile+1})
+    }else this.setData({out:t.out,cols:grid.cols,name:t.name,mode:t.out===1?'full':'tiles'})
   },
   async onReady(){
     if(!this.job)return
@@ -53,13 +55,16 @@ Page({
   key(){return this.data.mode+'-'+this.data.quality},
   resolution(){
     const {t,grid}=this.job, high=this.data.quality==='hd'
-    if(this.data.mode==='tiles')return {width:high?2160:1080,height:high?2160:1080}
+    if(this.data.mode!=='full')return {width:high?2160:1080,height:high?2160:1080}
     const long=t.out===1?(t.height===960?(high?2880:1920):(high?2160:1440)):(high?3240:2160)
     return B.outputSize(grid,long)
   },
   finish(files){
     const saved=(this.saved[this.key()]||[]).length
-    this.setData({working:false,completed:files.length,files,progress:100,saved,complete:saved===files.length,problem:''})
+    const used=files.reduce((all,f)=>all.concat(f.previews||[]),[])
+    const nums=Array.from(new Set(used)).sort((a,b)=>a-b)
+    const tip=nums.length?'第 '+nums.slice(0,4).join('、')+(nums.length>4?' 等 '+nums.length:'')+' 张原图暂时读不到，已用预览图生成。可直接保存，或返回编辑替换原图以提高清晰度。':''
+    this.setData({working:false,completed:files.length,files,progress:100,saved,complete:saved===files.length,problem:'',tip})
   },
   async run(){
     if(!this.canvas||this.closed||!this.job||this.data.working)return
@@ -67,22 +72,39 @@ Page({
     const tileMode=this.data.mode==='tiles', key=this.key(), canvas=this.canvas
     const length=tileMode?t.out:1,size=this.resolution()
     const {width,height}=size
-    this.setData({completed:0,expected:length,files:[],problem:'',size:width+' × '+height+' px',progress:0,working:true,complete:false,saved:0,
+    this.setData({completed:0,expected:length,files:[],problem:'',tip:'',size:width+' × '+height+' px',progress:0,working:true,complete:false,saved:0,
       frame:'padding-bottom:'+(100*height/width).toFixed(3)+'%'})
     if(this.cache[key]){this.finish(this.cache[key]);return}
     const token=++this.token
     const forms=[]
+    const fallback=new Map()
+    let previews
     const load=async pic=>{
       if(this.closed||this.token!==token)throw new Error('已停止')
-      return D.image(canvas,pic.path)
+      if(!fallback.has(pic)){
+        try{return await D.image(canvas,pic.path)}catch(e){
+          if(this.closed||this.token!==token)throw e
+        }
+        let preview=pic.thumb
+        if(!preview&&pic.small&&pic.small!==pic.path){
+          try{preview=await D.image(canvas,pic.small)}catch(e){/* identify the exact photo below */}
+        }
+        if(!preview)throw new Error('第 '+(photos.indexOf(pic)+1)+' 张照片读取失败。请返回编辑，选中这张照片，点「替换」重新选择。')
+        fallback.set(pic,preview)
+      }
+      previews.add(photos.indexOf(pic)+1)
+      return fallback.get(pic)
     }
     try{
       canvas.width=width;canvas.height=height
       for(let i=0;i<length;i++){
-        await B.print(canvas,layout,photos,grid,options,load,tileMode?i:undefined)
+        previews=new Set()
+        const panel=tileMode?i:this.data.mode==='single'?this.job.tile:undefined
+        await B.print(canvas,layout,photos,grid,options,load,panel)
         if(this.closed||this.token!==token)break
         const path=await D.snapshot(canvas)
-        forms.push({i,path,no:two(i+1),name:'moment-'+year+'-'+(tileMode?two(i+1):'full')+'.jpg'})
+        const no=two((panel==null?i:panel)+1)
+        forms.push({i,path,no,previews:Array.from(previews),name:'moment-'+year+'-'+(panel==null?'full':no)+'.jpg'})
         if(this.closed||this.token!==token)break
         this.setData({completed:i+1,progress:Math.round((i+1)*100/length)})
       }

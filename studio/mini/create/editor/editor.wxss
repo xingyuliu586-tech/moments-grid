@@ -87,6 +87,8 @@
 .crop-tail{position:absolute;right:0;bottom:0;background:#fff}
 .edit-footer{padding:17rpx 34rpx calc(env(safe-area-inset-bottom) + 13rpx);width:100%;flex-shrink:0;background:#ffffff;border-top:1rpx solid #efede6}
 .edit-footer .btn{width:100%;min-height:85rpx;border-radius:48rpx}
+.export-actions{display:flex;align-items:stretch;width:100%}
+.export-actions .one-tile{flex:0 0 37%;border-radius:48rpx;margin-left:16rpx;font-size:28rpx;font-weight:600}
 .next-arrow{width:34rpx;height:34rpx;margin-left:14rpx}
 .privacy{display:flex;align-items:center;justify-content:center;margin-top:13rpx;font-size:21rpx;color:#84858b}
 .privacy .tiny-icon{width:22rpx;height:22rpx;opacity:.52;margin-right:6rpx}
